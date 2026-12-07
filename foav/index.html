@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포아브 | 기업 걸음기부 캠페인과 임직원 걷기 챌린지</title>
+<meta name="description" content="임직원과 지역 주민이 함께 걸으면 기부가 되는 걸음기부 캠페인, 기업코드로 겨루는 임직원 걷기 챌린지. 포아브가 기획부터 운영까지 맡습니다.">
+<meta property="og:title" content="포아브, 생활 속 ESG 앱">
+<meta property="og:description" content="임직원이 걸으면 기부가 됩니다. 기업 걸음기부 캠페인과 임직원 챌린지.">
+<meta property="og:image" content="img/app-campaigns.webp">
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap nav__in">
+    <a class="nav__logo" href="./" aria-label="포아브 처음으로">
+      <img class="logo--white" src="img/logo-foav-white.png" alt="FOAV 포아브" width="420" height="145">
+      <img class="logo--blue" src="img/logo-foav.png" alt="" width="500" height="143">
+    </a>
+    <nav aria-label="주 메뉴">
+      <ul class="nav__links">
+        <li><a href="#walk">걸음기부 캠페인</a></li>
+        <li><a href="#challenge">임직원 챌린지</a></li>
+        <li><a href="#news">소식</a></li>
+      </ul>
+    </nav>
+    <a class="nav__admin" href="https://admin.foav.co.kr/auth/login" rel="noopener">기업 관리자</a>
+    <a class="pill pill--sun nav__cta" href="#inquiry">캠페인 문의</a>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" aria-labelledby="hero-title">
+  <canvas class="hero__silk" aria-hidden="true"></canvas>
+  <div class="wrap hero__grid">
+    <div class="hero__text">
+      <h1 id="hero-title">임직원이 걸으면<br>기부가 됩니다</h1>
+      <p class="hero__lead">기업의 사회공헌,<br>모두가 참여하는 걸음기부로 진행해보세요!</p>
+      <div class="hero__actions">
+        <a class="pill pill--sun" href="#inquiry">캠페인 문의하기</a>
+        <a class="pill pill--line" href="#walk">어떻게 하나요</a>
+      </div>
+    </div>
+    <div class="hero__phones">
+      <span class="orb" aria-hidden="true"></span>
+      <span class="ring" aria-hidden="true"></span>
+      <img class="phone phone--back" src="img/app-map.webp" alt="" width="800" height="993" aria-hidden="true">
+      <img class="phone phone--front" src="img/app-campaigns.webp" alt="포아브 앱의 걸음기부 캠페인 화면" width="900" height="1117" fetchpriority="high">
+    </div>
+  </div>
+</section>
+
+<section class="stats" aria-label="포아브와 함께한 기록">
+  <div class="wrap">
+    <ul class="stats__row">
+      <li><span class="stats__num"><strong class="count" data-to="87">87</strong><span class="unit">곳+</span></span><span class="label">캠페인을 함께한 기업</span></li>
+      <li><span class="stats__num"><strong class="count" data-to="49830">49,830</strong><span class="unit">회+</span></span><span class="label">포아브 앱 다운로드</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="convert" aria-labelledby="convert-title">
+  <div class="wrap convert__grid">
+    <div class="convert__text reveal">
+      <h2 id="convert-title">걸음이 기부가 되는 순간</h2>
+      <p class="feature__body">포아브 앱은 오늘 걸은 걸음을 기부 가능한 걸음으로 바꿔 줍니다. 캠페인을 연 기업의 임직원은 걸음이 자동으로 전환됩니다.</p>
+      <p class="convert__hint">오른쪽 버튼을 눌러 보세요.</p>
+    </div>
+    <figure class="app-card reveal" data-convert>
+      <div class="app-card__today">
+        <span class="app-card__label">오늘의 걸음</span>
+        <span class="app-card__big"><strong data-today>5,988</strong> 걸음</span>
+      </div>
+      <div class="app-card__pair">
+        <div class="app-card__box">
+          <span class="app-card__label">전환 가능한 걸음</span>
+          <span class="app-card__mid"><strong data-ready>3,514</strong> 걸음</span>
+        </div>
+        <span class="app-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 12h14m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="app-card__box">
+          <span class="app-card__label">기부 가능한 걸음</span>
+          <span class="app-card__mid"><strong data-given>2,474</strong> 걸음</span>
+        </div>
+      </div>
+      <button class="app-card__btn" type="button" data-go>기부 가능한 걸음으로 전환</button>
+      <figcaption>포아브 앱 홈 화면을 옮겨 그린 예시입니다</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="feature feature--sky" id="walk" aria-labelledby="walk-title">
+  <div class="wrap feature__grid">
+    <div class="feature__shot reveal">
+      <img src="img/app-campaigns.webp" alt="앱의 걸음기부 캠페인 목록 화면" width="900" height="1117" loading="lazy">
+    </div>
+    <div class="feature__text reveal">
+      <h2 id="walk-title">걸음기부 캠페인</h2>
+      <p class="feature__body">목표 걸음을 함께 채우면 기부로 이어집니다. 사회공헌이 임직원과 지역사회가 함께 즐기는 행사가 됩니다.</p>
+      <ol class="steps">
+        <li><span class="steps__n">1</span><span>기업이 캠페인 기간과 목표 걸음을 정합니다</span></li>
+        <li><span class="steps__n">2</span><span>임직원과 지역 주민이 포아브 앱으로 함께 걷습니다</span></li>
+        <li><span class="steps__n">3</span><span>목표 걸음을 채우면 기부가 이뤄집니다</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="challenge" id="challenge" aria-labelledby="challenge-title">
+  <div class="wrap">
+    <div class="challenge__head reveal">
+      <h2 id="challenge-title">임직원 걷기 챌린지</h2>
+      <p class="feature__body">기업코드 하나로 우리 회사 사람들만 모입니다. 부서끼리 걸음을 겨루고, 담당자는 관리자페이지에서 참여 현황을 봅니다.</p>
+    </div>
+    <div class="board reveal">
+      <article class="panel">
+        <h3 class="panel__title">그룹 순위 <small>인당 달성률</small></h3>
+        <div class="group-card"><span class="medal medal--1">1</span><img src="img/logo-foav.png" alt="포아브" width="500" height="143"><span class="group-card__pct">88%</span></div>
+        <h3 class="panel__title panel__title--gap">부서 순위 <small>인당 달성률</small></h3>
+        <ol class="dept"><li><span class="medal medal--1">1</span><span class="dept__name">포아브 개발팀</span><span class="dept__pct">40%</span><span class="rank__track"><span class="rank__bar" style="--w:0.80"></span></span></li><li><span class="medal medal--2">2</span><span class="dept__name">이벤저스 다회용기팀</span><span class="dept__pct">25%</span><span class="rank__track"><span class="rank__bar" style="--w:0.50"></span></span></li><li><span class="medal medal--3">3</span><span class="dept__name">기획운영팀</span><span class="dept__pct">20%</span><span class="rank__track"><span class="rank__bar" style="--w:0.40"></span></span></li><li><span class="medal medal--4">4</span><span class="dept__name">세척관리팀</span><span class="dept__pct">15%</span><span class="rank__track"><span class="rank__bar" style="--w:0.30"></span></span></li></ol>
+      </article>
+      <article class="panel">
+        <h3 class="panel__title">부서별 순위 TOP4</h3>
+        <div class="donut" role="img" aria-label="포아브 개발팀 40%, 이벤저스 다회용기팀 25%, 기획운영팀 20%, 세척관리팀 15%"><span class="donut__mid"><strong>4</strong>개 부서</span></div>
+        <ul class="legend"><li><span class="key key--1"></span><span>포아브 개발팀</span><span class="dept__pct">40%</span></li><li><span class="key key--2"></span><span>이벤저스 다회용기팀</span><span class="dept__pct">25%</span></li><li><span class="key key--3"></span><span>기획운영팀</span><span class="dept__pct">20%</span></li><li><span class="key key--4"></span><span>세척관리팀</span><span class="dept__pct">15%</span></li></ul>
+      </article>
+      <article class="panel panel--table">
+        <h3 class="panel__title">전체 걸음 순위</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">순위</th><th scope="col">이름</th><th scope="col">부서</th><th scope="col" class="num">걸음</th><th scope="col" class="num">달성률</th></tr></thead>
+          <tbody><tr><td><span class="medal medal--1">1</span></td><td>김○○</td><td>포아브 개발팀</td><td class="num">12,480</td><td class="num">100%</td></tr><tr><td><span class="medal medal--2">2</span></td><td>이○○</td><td>이벤저스 다회용기팀</td><td class="num">11,920</td><td class="num">99%</td></tr><tr><td><span class="medal medal--3">3</span></td><td>박○○</td><td>세척관리팀</td><td class="num">10,305</td><td class="num">95%</td></tr><tr><td>4</td><td>최○○</td><td>기획운영팀</td><td class="num">9,870</td><td class="num">92%</td></tr><tr><td>5</td><td>정○○</td><td>포아브 개발팀</td><td class="num">9,412</td><td class="num">90%</td></tr></tbody>
+        </table></div>
+      </article>
+    </div>
+    <p class="board__note">포아브 앱의 순위 화면을 옮겨 그린 예시입니다. 실제 이름과 기록이 아닙니다.</p>
+  </div>
+</section>
+
+<section class="news" id="news" aria-labelledby="news-title">
+  <div class="wrap">
+    <h2 id="news-title" class="reveal">언론에 실린 포아브 캠페인</h2>
+    <ul class="news__list">
+      <li class="reveal"><a href="https://zdnet.co.kr/view/?no=20230508113603" rel="noopener"><span class="news__src">디지털경제</span><span class="news__title">가스公, 걸음 기부로 취약계층에 1억5천만원 기부</span></a></li>
+      <li class="reveal"><a href="https://www.cstimes.com/news/articleView.html?idxno=543380" rel="noopener"><span class="news__src">컨슈머타임스</span><span class="news__title">국가철도공단 수도권본부, 포아브와 ‘탄소중립·사회공헌 실천’ 맞손</span></a></li>
+      <li class="reveal"><a href="https://www.futurechosun.com/archives/60450" rel="noopener"><span class="news__src">더나은미래</span><span class="news__title">“사회공헌도 효율적으로”…친환경 실천 플랫폼 ‘포아브’ 공공기관 협업 잇따라</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="company" id="contact" aria-labelledby="company-title">
+  <div class="wrap">
+    <div class="company__head reveal">
+      <h2 id="company-title">우리 회사 캠페인,<br>포아브와 함께 여세요</h2>
+      <p>기획부터 운영까지 포아브가 맡습니다. 캠페인과 챌린지 개설은 유료 서비스입니다.</p>
+    </div>
+    <ul class="company__list">
+      <li class="reveal"><h3>기업코드</h3><p>우리 회사 임직원만 모이는 전용 코드</p></li>
+      <li class="reveal"><h3>관리자페이지</h3><p>임직원 걸음 수와 참여 현황을 한눈에</p></li>
+      <li class="reveal"><h3>캠페인 운영</h3><p>목표 걸음 설정부터 기부까지 함께 진행</p></li>
+    </ul>
+    <div class="app reveal" id="app">
+      <p>포아브 플랫폼을 통해 더 따뜻한 세상을 만들어 갑니다.</p>
+      <div class="badges">
+        <a class="badge" href="https://play.google.com/store/apps/details?id=com.rightcode.foav" rel="noopener"><img src="img/badge-googleplay.png" alt="Google Play에서 받기" width="360" height="107" loading="lazy"></a>
+        <a class="badge" href="https://apps.apple.com/kr/app/%ED%8F%AC%EC%95%84%EB%B8%8C/id1487589886" rel="noopener"><img src="img/badge-appstore.png" alt="App Store에서 받기" width="360" height="107" loading="lazy"></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap family">
+    <p class="family__title">포아브가 개발하고 운영합니다</p>
+    <ul class="family__list">
+      <li><a class="family__card" href="https://esgconnect.co.kr/" rel="noopener">
+        <span class="family__logo"><img src="img/logo-evengers.png" alt="" width="600" height="219" loading="lazy"></span>
+        <span class="family__text"><strong>이벤저스</strong><span>다회용기 대여·세척 서비스</span><span class="family__go">바로가기</span></span>
+      </a></li>
+      <li><a class="family__card" href="https://foav-saju.com/" rel="noopener">
+        <span class="family__logo"><img src="img/logo-gilsaju.svg" alt="" width="64" height="64" loading="lazy"></span>
+        <span class="family__text"><strong>길잡이사주</strong><span>좋은 때를 알려주는 인생 나침반</span><span class="family__go">바로가기</span></span>
+      </a></li>
+    </ul>
+  </div>
+  <div class="wrap foot__in" id="inquiry">
+    <img src="img/logo-foav-white.png" alt="FOAV 포아브" width="420" height="145" loading="lazy">
+    <p>주식회사 포아브. 대표 박성집. 사업자등록번호 809-87-02726. 통신판매업신고 2021-경북포항-1088호.<br>경북 포항시 북구 한동로 386, 나동 102호. 협업 문의 010 5904 4723, foav20@naver.com</p>
+    <div class="foot__side">
+      <a class="pill pill--sun foot__mail" href="mailto:foav20@naver.com">메일로 캠페인 문의</a>
+      <ul class="foot__links">
+      <li><a href="https://admin.foav.co.kr/auth/login" rel="noopener">기업 관리자</a></li>
+      <li><a href="https://blog.naver.com/foav20" rel="noopener">포아브 블로그</a></li>
+      <li><a href="https://blog.naver.com/evengers_" rel="noopener">이벤저스 블로그</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js" defer></script>
+</body>
+</html>
