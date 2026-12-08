@@ -665,3 +665,9 @@ textarea { resize: vertical; min-height: 140px; }
   .ns__eq { flex-wrap: wrap; justify-content: center; gap: 10px 14px; }
   .ns__bar { display: none; }
 }
+/* 바닥: 이벤저스 앱 관리자모드 — 오른쪽 끝 노란 버튼 */
+.foot__links { align-items: center; }
+.foot__app { margin-left: auto; }
+.foot__links .foot__app a { display: inline-block; padding: 8px 16px; border-radius: 999px; background: #ffd43b; color: #1b1b1b; font-weight: 700; }
+.foot__links .foot__app a:hover { background: #ffe066; color: #1b1b1b; }
+@media (max-width: 560px) { .foot__app { margin-left: 0; flex-basis: 100%; } }
