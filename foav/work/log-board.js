@@ -3,7 +3,7 @@
  *
  * 폰 화면을 기준으로 만들었어요. 여기만 고치면 두 화면에 같이 반영돼요.
  *  - 날짜 줄을 누르면 바로 아래에 입력 칸이 열려요.
- *  - 누른 칸에 따라: 다가감 칸 → 식판~바트만, 가스·세제 칸 → 그 두 칸만, 날짜·작업자 칸 → 모든 칸
+ *  - 누른 칸에 따라: 다가감 칸 → 식판~바트+휴무, 가스·세제 칸 → 가스·세제·요청사항+휴무, 날짜·작업자 칸 → 모든 칸
  *  - 표 아래 '🎉 행사 식판' 목록에서 행사 식판을 따로 적어요 (일지 칸·합계엔 안 들어가요)
  *
  * W.logBoard({
@@ -63,7 +63,7 @@
     const toast = o.toast || (() => {});
     el.innerHTML =
       (o.nav !== false ? '<div class="mhead"><button class="arrow lb-prev" type="button" aria-label="지난달">‹</button><h2 class="lb-title"></h2><button class="arrow lb-next" type="button" aria-label="다음 달">›</button></div>' : '') +
-      '<p class="mute small lb-help" style="margin:4px 0 10px;text-align:center">날짜를 누르면 바로 아래에서 적거나 고칠 수 있어요. 다가감 칸을 누르면 다가감만, 가스·세제 칸을 누르면 그 두 칸만 열려요.<br><span class="lb-swipe">표를 옆으로 밀면 가스·세제 재고·작업자가 보여요 →</span></p>' +
+      '<p class="mute small lb-help" style="margin:4px 0 10px;text-align:center">날짜를 누르면 바로 아래에서 적거나 고칠 수 있어요. 다가감 칸을 누르면 식판·국그릇·바트와 휴무, 가스·세제 칸을 누르면 가스·세제·요청사항과 휴무가 열려요.<br><span class="lb-swipe">표를 옆으로 밀면 가스·세제 재고·작업자가 보여요 →</span></p>' +
       '<p class="gas-total lb-gasTotal" hidden></p>' +
       '<details class="memo-box lb-memoBox" hidden><summary class="lb-memoSum"></summary><ul class="lb-memoList"></ul></details>' +
       '<div class="mwrap lb-wrap"><table class="mlog">' +

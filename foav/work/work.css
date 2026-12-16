@@ -267,13 +267,13 @@ table.mlog { min-width: 580px; width: 100%; border-collapse: separate; border-sp
 .mlog tr.edrow .editor { position: sticky; left: 0; box-sizing: border-box; }
 
 /* 누른 칸에 따라 입력창 나누기 */
-.editor[data-mode="dg"] .sec-ls, .editor[data-mode="dg"] .sec-etc,
-.editor[data-mode="ls"] .sec-dg,
-.editor[data-mode="ls"] .sec-etc .sep, .editor[data-mode="ls"] .sec-etc .off { display: none; } /* 가스 칸: 가스·세제 + 요청사항까지 (12-16) */
+.editor[data-mode="dg"] .sec-ls, .editor[data-mode="dg"] .sec-etc .field, .editor[data-mode="dg"] .sec-etc .sep,
+.editor[data-mode="ls"] .sec-dg { display: none; } /* 다가감 칸: 식판·국그릇·바트 + 휴무 체크 */
+.editor[data-mode="dg"] .sec-etc { margin-top: 12px; } /* 가스 칸: 가스·세제 + 요청사항·휴무까지 (12-16) */
 .editor[data-mode="ls"] .sec-etc { margin-top: 12px; }
 .editor:not([data-mode="all"]) .only-all { display: none; }
 .editor .more { display: none; width: 100%; margin-top: 12px; padding: 8px; border: 0; background: transparent; color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; }
-.editor[data-mode="dg"] .more { display: block; } /* 가스 칸에선 '더 보기' 안 보여요 */
+/* '…도 보기' 줄은 다가감·가스 칸 모두 안 보여요 (12-16) */
 .editor[data-mode="ls"] .sec-ls .lead-note { margin-top: 6px; }
 .mlog tbody tr:not(.red):not(.sel) td.dg { background: #fffbe3; } /* 다가감 칸 연한 노란 배경 */
 .mlog tbody tr.red td.dg { background: #f3f1e4; }
