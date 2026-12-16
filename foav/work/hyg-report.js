@@ -24,8 +24,8 @@
         '<div class="hr-row">' +
           '<button class="arrow" type="button" data-mv="-1" aria-label="지난달">‹</button><h2 class="hr-month"></h2><button class="arrow" type="button" data-mv="1" aria-label="다음 달">›</button>' +
           '<span class="hr-gap"></span>' +
-          '<button class="btn hr-print" type="button">🖨 인쇄 / PDF로 저장</button>' + // 12-16 대표님: PDF는 달 옆, 검사 적기는 아래로
-          '<button class="btn hr-go" type="button">🧪 검사 적기</button>' +
+          '<button class="btn hr-go" type="button">🧪 검사 적기</button>' + // 12-16 대표님: 달 → 검사 적기 → PDF 순서
+          '<button class="btn hr-print" type="button">🖨 인쇄 / PDF로 저장</button>' +
         '</div>' +
         '<div class="hr-row hr-opts">' +
           '<label><input type="checkbox" data-opt="cover" checked> 표지 리포트</label>' +
@@ -268,7 +268,7 @@
       const atpLast = f.atps[f.atps.length - 1];
       const kpi = (h, v, s, cls) => '<div class="kpi ' + (cls || '') + '"><p>' + h + '</p><b>' + v + '</b><small>' + s + '</small></div>';
       const kpis =
-        kpi('주간 위생검사', f.weeksDone.length + ' <i>/ ' + f.weekPlan.length + '회</i>', '매주 수요일 · 써모라벨·잔류세제·외관', f.weeksDone.length >= weekN ? 'ok' : 'warn') +
+        kpi('주간 위생검사', f.weeksDone.length + ' <i>/ ' + f.weekPlan.length + '회</i>', planText(f).split(' · ATP')[0] + ' · 써모라벨·잔류세제·외관', f.weeksDone.length >= weekN ? 'ok' : 'warn') +
         kpi('써모라벨', f.thermoN ? (f.thermoOk === f.thermoN ? '모두 양호' : (f.thermoN - f.thermoOk) + '회 불량') : '-', '세척 온도 71℃ 이상 도달 확인', f.thermoN && f.thermoOk === f.thermoN ? 'ok' : '') +
         kpi('잔류세제', [f.avgPh != null ? 'pH ' + f.avgPh : '', f.avgPpm != null ? f.avgPpm + '<i>ppm</i>' : ''].filter(Boolean).join(' · ') || '-', '평균 · 기준 5ppm 이하 또는 pH 7 부근', f.rows.some((r) => r.phRes === '불량') ? 'bad' : f.phs.length || f.ppms.length ? 'ok' : '') +
         kpi('ATP 오염도', atpLast ? E(atpLast.atp) + ' <i>RLU</i>' : '-', atpLast ? dd(atpLast.date) + ' 측정 · 기준 30 RLU 이하' : '셋째 수요일 측정', atpLast ? (atpLast.atpRes === '불량' ? 'bad' : 'ok') : '') +
@@ -306,13 +306,20 @@
       return '<div class="cv-box"><h3>잔류세제 ' + (ppm ? '농도(ppm)' : 'pH') + ' 추이 <small>초록 띠: 양호 범위' + (ppm ? ' 5ppm 이하' : '') + '</small></h3>' + s + '</div>';
     }
 
+    /** 일정 설명: 기본이면 '매주 수요일 · ATP 셋째 수요일', 바꾼 일정이면 실제 요일로 (예: 매주 월요일 · ATP 11/30) */
+    function planText(f) {
+      if (!data.plan) return '매주 수요일 · ATP 셋째 수요일';
+      const wd = Array.from(new Set(f.weekPlan.map((d) => W.weekday(d))));
+      const a = f.atpPlan ? ' · ATP ' + (+f.atpPlan.slice(5, 7)) + '/' + (+f.atpPlan.slice(8, 10)) : '';
+      return (wd.length === 1 ? '매주 ' + wd[0] + '요일' : '정한 검사일') + a;
+    }
     function scheduleBox(f) {
       const items = Object.keys(f.plan).sort().map((d) => {
         const p = f.plan[d], rec = f.rows.find((r) => W.weekStart(r.date) === W.weekStart(d) && (p.atp ? (r.atp || r.atpRes) : (r.thermo || r.ph || r.phRes || r.look)));
         const st = rec ? 'ok' : d > f.t ? 'wait' : 'miss';
         return '<li class="' + st + '"><span>' + (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) + ' ' + W.weekday(d) + '</span><span>' + [p.week ? '주간 검사' : '', p.atp ? 'ATP' : ''].filter(Boolean).join(' + ') + '</span><b>' + (rec ? '✓ ' + (rec.date !== d ? (+rec.date.slice(8, 10)) + '일 실시' : '실시') : st === 'wait' ? '예정' : '미실시') + '</b></li>';
       }).join('');
-      return '<div class="cv-box"><h3>검사 일정 준수 <small>매주 수요일 · ATP 셋째 수요일</small></h3><ul class="sched">' + items + '</ul></div>';
+      return '<div class="cv-box"><h3>검사 일정 준수 <small>' + planText(f) + '</small></h3><ul class="sched">' + items + '</ul></div>';
     }
 
     /* ② 품질 관리 일지 (엑셀 양식 그대로, A4 가로) */

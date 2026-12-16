@@ -22,6 +22,7 @@
  */
 (() => {
   const W = window.Work;
+  const DEFAULT_WRITER = '김주경'; // 일반 폰에서 다가감 적을 때 처음 골라져 있는 작성자
   const KEY_PERM = { sikpan: 'dg', gukJo: 'dg', gukCo: 'dg', bat: 'dg', gas: 'stock', sejae: 'stock', memo: 'memo', off: 'off' };
   const PH = { gas: '예: 1234.5', sejae: '예: 3', memo: '예: 세제 2통 주문 부탁드려요' };
   const pad = (n) => String(n).padStart(2, '0');
@@ -29,7 +30,7 @@
   const nextOf = (m) => { const y = +m.slice(0, 4), n = +m.slice(5, 7) + 1; return n > 12 ? (y + 1) + '-01' : y + '-' + pad(n); };
 
   const FORM_HTML =
-    '<div class="ed-head"><b class="lb-edTitle"></b><span class="lb-edSub"></span></div>' +
+    '<div class="ed-head"><b class="lb-edTitle"></b><span class="lb-edSub"></span><button type="button" class="ed-close lb-close" aria-label="입력 칸 닫기">✕ 닫기</button></div>' +
     '<div class="state lb-state" role="status">불러오는 중…</div>' +
     '<div class="sec-dg">' +
       '<div class="grid3">' +
@@ -63,7 +64,7 @@
     const toast = o.toast || (() => {});
     el.innerHTML =
       (o.nav !== false ? '<div class="mhead"><button class="arrow lb-prev" type="button" aria-label="지난달">‹</button><h2 class="lb-title"></h2><button class="arrow lb-next" type="button" aria-label="다음 달">›</button></div>' : '') +
-      '<p class="mute small lb-help" style="margin:4px 0 10px;text-align:center">날짜를 누르면 바로 아래에서 적거나 고칠 수 있어요. 다가감 칸을 누르면 식판·국그릇·바트와 휴무, 가스·세제 칸을 누르면 가스·세제·요청사항과 휴무가 열려요.<br><span class="lb-swipe">표를 옆으로 밀면 가스·세제 재고·작업자가 보여요 →</span></p>' +
+      '<p class="mute small lb-help" style="margin:4px 0 10px;text-align:center"><span class="lb-swipe">표를 옆으로 밀면 가스·세제 재고·작업자가 보여요 →</span></p>' +
       '<p class="gas-total lb-gasTotal" hidden></p>' +
       '<details class="memo-box lb-memoBox" hidden><summary class="lb-memoSum"></summary><ul class="lb-memoList"></ul></details>' +
       '<div class="mwrap lb-wrap"><table class="mlog">' +
@@ -91,8 +92,9 @@
       });
       const ws = o.writers || [];
       const sel = f('lb-writer');
-      sel.innerHTML = '<option value="">고르지 않음 (일반)</option>' + ws.map((w) => '<option>' + W.esc(w) + '</option>').join('');
-      sel.value = o.writer && ws.indexOf(o.writer()) >= 0 ? o.writer() : '';
+      // 이름 뒤엔 '님', 처음엔 김주경님이 골라져 있어요 (12-16 대표님)
+      sel.innerHTML = '<option value="">고르지 않음 (일반)</option>' + ws.map((w) => '<option value="' + W.esc(w) + '">' + W.esc(w) + '님</option>').join('');
+      sel.value = o.writer && ws.indexOf(o.writer()) >= 0 ? o.writer() : ws.indexOf(DEFAULT_WRITER) >= 0 ? DEFAULT_WRITER : '';
       f('lb-writerBox').hidden = !ws.length;
       if (o.saveLabel) f('lb-save').textContent = o.saveLabel;
       syncOff();
@@ -110,9 +112,11 @@
       f('lb-edSub').textContent = (W.HOLIDAYS[date] ? W.HOLIDAYS[date] + ' · ' : '') + (date === t ? '오늘' : date < t ? W.diffDays(t, date) + '일 전' : '');
     }
     /** 입력 칸을 표의 그 날짜 줄 바로 아래로 옮겨요 */
+    let closed = false; // 저장하고 나면 입력 칸을 닫고 표만 보여요 (12-16 대표님). 줄을 다시 누르면 열려요
     function placeEditor() {
       const old = tb.querySelector('tr.edrow'); if (old) old.remove();
-      tb.querySelectorAll('tr[data-d]').forEach((tr) => tr.classList.toggle('sel', tr.dataset.d === date));
+      tb.querySelectorAll('tr[data-d]').forEach((tr) => tr.classList.toggle('sel', !closed && tr.dataset.d === date));
+      if (closed) { q('lb-hold').appendChild(FORM); return; }
       const row = tb.querySelector('tr[data-d="' + date + '"]');
       if (!row) { q('lb-hold').appendChild(FORM); return; }
       const er = document.createElement('tr'); er.className = 'edrow';
@@ -184,7 +188,8 @@
     f('lb-more').addEventListener('click', () => setMode('all'));
     const scrollToRow = (d) => { const row = tb.querySelector('tr[data-d="' + d + '"]'); if (row) setTimeout(() => window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' }), 50); };
     async function goDay(d) {
-      if (dirty() && !(await W.ask('적던 내용이 저장되지 않았어요. 다른 날로 갈까요?', { yes: '그냥 가기' }))) return false;
+      if (!closed && dirty() && !(await W.ask('적던 내용이 저장되지 않았어요. 다른 날로 갈까요?', { yes: '그냥 가기' }))) return false;
+      closed = false;
       loadDay(d); scrollToRow(d);
       return true;
     }
@@ -268,7 +273,7 @@
           const td = ev.target.closest('td');
           const offDay = tr.querySelector('td.mute') && tr.querySelector('td.mute').textContent === '휴무';
           const mode = offDay || !td ? 'all' : td.classList.contains('dg') ? 'dg' : td.classList.contains('ls') ? 'ls' : 'all';
-          if (tr.dataset.d === date) { setMode(mode); return; }
+          if (tr.dataset.d === date) { if (closed) { closed = false; placeEditor(); } setMode(mode); return; }
           if (!(await goDay(tr.dataset.d))) return;
           setMode(mode);
         }));
@@ -283,6 +288,12 @@
       q('lb-next').addEventListener('click', () => { const c = W.today().slice(0, 7); month = nextOf(month) > c ? c : nextOf(month); loadMonth(); });
     }
 
+    /* 입력 칸 닫기 (12-16): 적던 게 있으면 한 번 묻고 닫아요 */
+    f('lb-close').addEventListener('click', async () => {
+      if (dirty() && !(await W.ask('적던 내용이 저장되지 않았어요. 그래도 닫을까요?', { yes: '닫기' }))) return;
+      closed = true; loadDay(date); scrollToRow(date); // 고치던 값은 버리고 원래 값으로 되돌려 둬요
+    });
+
     /* ---------- 저장 ---------- */
     f('lb-save').addEventListener('click', async () => {
       if (busy) return;
@@ -296,6 +307,7 @@
         f('lb-state').className = 'state done lb-state';
         f('lb-state').textContent = '저장했어요. ' + W.label(date) + ' · ' + (e && e.author || '');
         toast('저장했어요 ✓');
+        closed = true; placeEditor(); scrollToRow(date); // 입력 칸 닫고 표로
         loadMonth();
       } catch (e) { alert(e.message); }
       finally { busy = false; b.disabled = false; b.textContent = t0b; }
@@ -304,7 +316,7 @@
     return {
       /** 처음 열기: 고르던 날 입력 칸 + 그 달 표 */
       start(d) { if (d) date = d; month = date.slice(0, 7); firstShow = true; delete tb.dataset.m; applyRole(); const p = loadMonth(); loadDay(date); return p; }, // 한 달 불러오기를 먼저 시작해요
-      open(d) { if (d.slice(0, 7) !== month) { month = d.slice(0, 7); date = d; loadDay(d); loadMonth(); return; } goDay(d).then((ok) => { if (ok) setMode('all'); }); },
+      open(d) { if (d.slice(0, 7) !== month) { closed = false; month = d.slice(0, 7); date = d; loadDay(d); loadMonth(); return; } goDay(d).then((ok) => { if (ok) setMode('all'); }); },
       setMonth(ym) { month = ym; return loadMonth(); }, // 고르던 날이 다른 달이면 입력 칸은 숨었다가, 줄을 누르면 열려요
       reload: () => loadMonth(),
       applyRole, dirty, date: () => date, month: () => month, setWriters(ws) { o.writers = ws; applyRole(); },

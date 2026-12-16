@@ -62,10 +62,13 @@
     const btns = o.choices || [{ label: o.no || '취소', value: false, ghost: true }, { label: o.yes || '확인', value: true, danger: o.danger }];
     d.innerHTML = '<p class="ask-msg"></p><div class="ask-btns">' + btns.map((b, i) => '<button type="button" class="btn' + (b.ghost ? ' ghost' : '') + (b.danger ? ' danger' : '') + '" data-i="' + i + '">' + W.esc(b.label) + '</button>').join('') + '</div>';
     d.querySelector('.ask-msg').textContent = msg;
-    let val = o.choices ? null : false;
-    d.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { val = btns[+b.dataset.i].value; d.close(); }));
-    d.addEventListener('close', () => { d.remove(); done(val); });
-    d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // 바깥 누르면 취소
+    const none = o.choices ? null : false;
+    let over = false;
+    // 버튼을 누르면 그 자리에서 바로 답해요 (닫힘 신호가 늦게 오는 브라우저가 있어서, 12-17)
+    const finish = (v) => { if (over) return; over = true; try { if (d.open) d.close(); } catch (x) {} d.remove(); done(v); };
+    d.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => finish(btns[+b.dataset.i].value)));
+    d.addEventListener('close', () => finish(none)); // Esc 등으로 닫히면 취소
+    d.addEventListener('click', (e) => { if (e.target === d) finish(none); }); // 바깥 누르면 취소
     document.body.appendChild(d); d.showModal();
     const last = d.querySelector('.ask-btns button:last-child'); if (last) last.focus();
   });

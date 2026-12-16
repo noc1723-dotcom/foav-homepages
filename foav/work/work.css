@@ -758,3 +758,6 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 .mlog tr.offday td.dt { color: #e8710a; font-weight: 700; }
 .ws-sheet tr.offday td:first-child, .ws-sheet tr.offday td:nth-child(2) { color: #e8710a; }
 .hr-signers .hr-sh { min-width: 3.4em; }
+/* 입력 칸 닫기 버튼 (12-16) */
+.ed-head .ed-close { margin-left: auto; align-self: center; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ed-head .ed-close:hover { border-color: var(--blue); color: var(--blue); }
