@@ -102,9 +102,12 @@
         data.signImgs = r.signImgs; render();
       } catch (err) { alert(err.message); }
     });
+    // 12-17 대표님: 결재는 그 칸 본인 또는 관리자만
+    const canSign = (slot) => { const me = (o.me && o.me()) || { boss: true }; const nm = String(((data && data.signers) || {})[slot] || '').trim(); return !!(me.boss || me.role === 'S' || (nm && nm === me.name)); };
     el.querySelectorAll('[data-sign]').forEach((b) => b.addEventListener('click', async () => {
       const slot = b.dataset.sign, done = data && data.sign && data.sign[slot];
       const label = slot === 'boss' ? '대표이사' : '팀장', nm = (data.signers || {})[slot] || '';
+      if (!canSign(slot)) { await W.ask(label + ' 결재는 ' + (nm ? nm + '님 본인' : '본인') + ' 또는 관리자만 할 수 있어요.', { choices: [{ label: '알겠어요', value: null }] }); return; }
       if (done && !(await W.ask(label + ' 결재(' + done.name + ')를 취소할까요?', { yes: '결재 취소', danger: true }))) return;
       if (!done && !(await W.ask(Y + '년 ' + M + '월 품질 관리 일지에 ' + label + ' ' + nm + ' 결재를 넣을까요?', { yes: '결재하기' }))) return;
       const r = await o.call({ action: 'admin.hygSign', month: Y + '-' + pad(M), slot, clear: !!done });
@@ -262,7 +265,7 @@
       }).join('');
       const sg = data.sign || {};
       const sn = data.signers || {}, si = data.signImgs || {};
-      ['lead', 'boss'].forEach((k) => { const b = q('[data-sign="' + k + '"]'); b.textContent = sg[k] ? '결재됨 ✓' : '결재'; b.classList.toggle('on', !!sg[k]); });
+      ['lead', 'boss'].forEach((k) => { const b = q('[data-sign="' + k + '"]'); const mine = canSign(k); b.textContent = (sg[k] ? '결재됨 ✓' : '결재') + (mine ? '' : ' 🔒'); b.classList.toggle('on', !!sg[k]); b.classList.toggle('locked', !mine); b.title = mine ? '' : '본인 또는 관리자만 결재할 수 있어요'; });
       { const pb = q('.hr-print'); if (!pb.disabled) pb.innerHTML = printLabel(); pb.classList.toggle('locked', !signedAll());
         pb.title = signedAll() ? '' : unsigned().join(' · ') + ' 결재가 끝나야 인쇄할 수 있어요'; }
       { // 검사자 고르기: 반장 명단 (지금 검사자가 명단에 없으면 '선택하기')
@@ -276,6 +279,7 @@
       }
       ['lead', 'boss'].forEach((k) => {
         const inp = q('[data-signer="' + k + '"]'); if (document.activeElement !== inp) inp.value = sn[k] || '';
+        { const me = (o.me && o.me()) || { boss: true }; inp.readOnly = !(me.boss || me.role === 'S'); inp.title = inp.readOnly ? '팀장·대표이사 이름은 관리자만 바꿀 수 있어요' : ''; }
       });
       // 12-17 대표님: 폰에서도 누르기 쉽게 — 제목 / 날짜 단추 / 바꾸기 단추 / 안내 글을 한 줄씩
       q('.hr-plan').innerHTML = '<div class="hp-head"><b>이달 검사 일정</b>' + (data.plan ? '<span class="hr-chip changed">바꾼 일정</span>' : '') +

@@ -54,6 +54,9 @@
         html = '<p class="hyg-h ok">🧪 위생검사 ' + (weekDone ? '이번 주 완료 ✓' : '') + '</p><p class="hyg-what">' +
           (next ? '다음 검사: ' + md(next) + ' (' + W.weekday(next) + ')' + (plan[next].atp ? ' · ATP 포함' : '') : '이달 검사 일정이 끝났어요.') + '</p>';
       }
+      // 12-17 대표님: 작업일지 화면엔 카드 대신 위생검사일지 책갈피에 할 일 숫자 스티커
+      if (o.onPending) o.onPending((needWeek ? 1 : 0) + (needAtp ? 1 : 0));
+      if (o.noCard && o.noCard()) { el.hidden = true; return; }
       el.innerHTML = html + '<button class="btn ' + (alert ? '' : 'ghost') + '" type="button" id="hygGo">' + (alert ? '📷 검사 적으러 가기' : '위생검사 적기 · 보기') + '</button>';
       el.classList.toggle('alert', alert);
       el.hidden = false;

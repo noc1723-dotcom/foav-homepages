@@ -7,16 +7,17 @@
 <title>작업일지 관리 · 포아브 협업</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1217t">
+<link rel="stylesheet" href="work.css?v=1217v">
 </head>
 <body class="admin">
 <header class="bar">
   <div class="brand">현장 관리<small>포아브 협업 · 관리자</small></div>
   <!-- 큰 갈래: 작업일지 / 위생검사일지 / 양식지 -->
   <nav class="cats" id="cats" hidden>
-    <button type="button" data-cat="log" aria-selected="true">📒 작업일지</button>
-    <button type="button" data-cat="hygiene" aria-selected="false">🧼 위생검사일지</button>
-    <button type="button" data-cat="forms" aria-selected="false">📄 양식지</button>
+    <button type="button" data-cat="log" aria-selected="true"><i class="ce">📒</i> 작업일지</button>
+    <button type="button" data-cat="hygiene" aria-selected="false"><i class="ce">🧼</i> 위생검사일지<b class="cat-badge" id="hygBadge" hidden></b></button>
+    <button type="button" data-cat="forms" aria-selected="false"><i class="ce">📄</i> 양식지</button>
+    <button type="button" data-cat="orders" aria-selected="false"><i class="ce">📝</i> 업무 지시<b class="cat-badge" id="ordBadge" hidden></b></button>
   </nav>
   <div class="bar-right"><button type="button" class="set-btn" id="setBtn" aria-pressed="false" hidden>⚙️ 설정</button><button type="button" class="reload-btn" onclick="location.reload()" title="새로고침" aria-label="새로고침">⟳<span> 새로고침</span></button></div>
 </header>
@@ -59,6 +60,9 @@
     <div id="hygForm" class="hyg-admin-form" hidden></div>
     <div id="hygCardDummy" hidden></div>
   </section>
+  <!-- 업무 지시 (12-17 대표님): 지시하기 + 받은 업무 확인 -->
+  <section id="tab-orders" hidden><div id="ordPanel" class="op-wrap"></div></section>
+
   <section id="tab-forms" hidden>
     <div class="card">
       <h2 style="margin:0 0 4px">📒 작업일지 빈 양식</h2>
@@ -126,12 +130,13 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1217t"></script>
-<script src="common.js?v=1217t"></script>
-<script src="compare.js?v=1217t"></script>
-<script src="hyg.js?v=1217t"></script>
-<script src="hyg-report.js?v=1217t"></script>
-<script src="log-board.js?v=1217t"></script>
+<script src="config.js?v=1217v"></script>
+<script src="common.js?v=1217v"></script>
+<script src="compare.js?v=1217v"></script>
+<script src="hyg.js?v=1217v"></script>
+<script src="orders.js?v=1217v"></script>
+<script src="hyg-report.js?v=1217v"></script>
+<script src="log-board.js?v=1217v"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -139,7 +144,7 @@
   const KEY = 'work.adminKey';
   // 들어온 방법: 대표님 비밀번호 { key } 또는 관리자 { user, userPw }
   const qs = new URLSearchParams(location.search), fromPhone = qs.get('from') === 'phone';
-  if (fromPhone) $('cats').classList.add('bm'); // 폰에서 왔으면 책갈피 모양 그대로
+  $('cats').classList.add('bm'); // 12-17 대표님: PC도 폰처럼 책갈피 모양
   let cred = (() => { const v = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || ''; try { const o = JSON.parse(v); if (o && typeof o === 'object') return o; } catch (e) {} return v ? { key: v } : null; })();
   // 폰에서 로그인한 반장급이 위생검사일지·양식지를 누르고 오면 다시 로그인하지 않게 (12-17)
   if (fromPhone && localStorage.getItem('work.id') && localStorage.getItem('work.pw')) cred = { user: localStorage.getItem('work.id'), userPw: localStorage.getItem('work.pw') };
@@ -165,7 +170,8 @@
     board.setLabel((meN.boss ? '관리자' : meN.name) + '(으)로 저장');
     // 반장·부관리자(12-17): 작업일지·위생검사일지·양식지는 보이고, 설정은 관리자만. 종이 대조·가스 비용은 권한표대로
     $('loginCard').hidden = true; $('cats').hidden = false; $('setBtn').hidden = !meN.canSet && meN.canSet !== undefined;
-    switchCat(['hygiene', 'forms'].indexOf(qs.get('cat')) >= 0 ? qs.get('cat') : 'log');
+    switchCat(['hygiene', 'forms', 'orders'].indexOf(qs.get('cat')) >= 0 ? qs.get('cat') : 'log');
+    ordP.load(); hygF.card(); clearInterval(window.__ordT); window.__ordT = setInterval(() => { if (!document.hidden) { ordP.load(); hygF.card(); } }, 120000); // 미확인 숫자 2분마다
   }
   $('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -184,16 +190,24 @@
   }
 
   /* 위생검사 월간 보고서 */
-  const hygR = W.hygReport({ el: $('hygReport'), call, who: () => { const m = settings.me || {}; return m.boss ? '관리자' : m.name; }, onInspect: (d) => hygF.open(d), people: () => settings.people || [] });
+  const hygR = W.hygReport({ el: $('hygReport'), call, who: () => { const m = settings.me || {}; return m.boss ? '관리자' : m.name; }, onInspect: (d) => hygF.open(d), people: () => settings.people || [], me: () => settings.me || {} });
   // 관리자 화면에서 바로 검사 적기 (폰과 같은 화면, 관리자 권한으로 저장)
   const hygF = W.hygPhone({
     api: (p) => call(Object.assign({}, p, { action: String(p.action).replace(/^worker\./, 'admin.') })),
     toast: (t) => toast(t),
     show: () => { $('hygReport').hidden = true; $('hygForm').hidden = false; },
-    back: () => { $('hygForm').hidden = true; $('hygReport').hidden = false; hygR.reload(); },
-    cardEl: $('hygCardDummy'), areaEl: $('hygForm')
+    back: () => { $('hygForm').hidden = true; $('hygReport').hidden = false; hygR.reload(); hygF.card(); },
+    cardEl: $('hygCardDummy'), areaEl: $('hygForm'),
+    noCard: () => true, onPending: (n) => { const b = $('hygBadge'); b.hidden = !n; b.textContent = n; }
   });
 
+  // 업무 지시 책갈피: 미확인 받은 업무 수를 빨간 숫자로
+  const ordP = W.ordersPanel({
+    el: $('ordPanel'), toast,
+    call: (kind, p) => call(Object.assign({}, p, { action: 'admin.' + kind })),
+    canSend: () => { const m = settings.me || {}; return !!(m.boss || (m.perms || []).indexOf('order') >= 0); },
+    onCount: (n) => { const b = $('ordBadge'); b.hidden = !n; b.textContent = n; }
+  });
   let formReset = () => {}; // 양식지 탭을 열 때 이번 달로 (아래 양식지 부분에서 채워요)
   /* 큰 갈래 */
   document.querySelectorAll('#cats button').forEach((b) => b.addEventListener('click', () => switchCat(b.dataset.cat)));
@@ -201,10 +215,11 @@
     if (c === 'log' && fromPhone) { location.href = 'index.html'; return; } // 폰에서 왔으면 작업일지는 폰 화면으로
     document.querySelectorAll('#cats button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === c)));
     $('setBtn').setAttribute('aria-pressed', String(c === 'settings'));
-    ['hygiene', 'forms'].forEach((x) => { $('tab-' + x).hidden = x !== c; });
+    ['hygiene', 'forms', 'orders'].forEach((x) => { $('tab-' + x).hidden = x !== c; });
     const now = W.today(); // 어느 탭이든 들어올 때마다 이번 달로 (12-17 대표님)
     if (c === 'log') { Y = +now.slice(0, 4); M = +now.slice(5, 7); switchTab('month'); return; }
     if (c === 'forms') { formReset(); return; }
+    if (c === 'orders') { ['month', 'settings', 'compare'].forEach((x) => { $('tab-' + x).hidden = true; }); ordP.load(); return; }
     if (c === 'settings') { switchTab('settings'); return; }
     ['month', 'settings', 'compare'].forEach((x) => { $('tab-' + x).hidden = true; });
     if (c === 'hygiene') hygR.load(+now.slice(0, 4), +now.slice(5, 7));

@@ -8,16 +8,17 @@
 <title>작업일지 · 포아브 협업</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1217t">
+<link rel="stylesheet" href="work.css?v=1217v">
 </head>
 <body>
 <header class="bar">
   <div class="brand">FOAV 세척장 작업일지</div>
   <!-- 반장급 이상 (12-17 대표님): 위생검사일지·양식지는 관리자 화면으로 바로 (다시 로그인 없이) -->
   <nav class="cats" id="phCats" hidden>
-    <button type="button" aria-selected="true">📒 작업일지</button>
-    <a href="admin.html?cat=hygiene&amp;from=phone" role="button">🧼 위생검사일지</a>
-    <a href="admin.html?cat=forms&amp;from=phone" role="button">📄 양식지</a>
+    <button type="button" aria-selected="true"><i class="ce">📒</i> 작업일지</button>
+    <a href="admin.html?cat=hygiene&amp;from=phone" role="button"><i class="ce">🧼</i> 위생검사일지<b class="cat-badge" id="phHygBadge" hidden></b></a>
+    <a href="admin.html?cat=forms&amp;from=phone" role="button"><i class="ce">📄</i> 양식지</a>
+    <button type="button" id="phOrd"><i class="ce">📝</i> 업무 지시<b class="cat-badge" id="phOrdBadge" hidden></b></button>
   </nav>
   <div class="bar-right"><button class="who" id="whoBtn" type="button" hidden></button><button type="button" class="reload-btn" onclick="location.reload()" title="새로고침" aria-label="새로고침">⟳<span> 새로고침</span></button></div>
 </header>
@@ -71,19 +72,10 @@
   <!-- 위생검사 적기 (hyg.js) -->
   <div id="hygArea" hidden></div>
 
-  <!-- 업무 지시하기 (관리자·부관리자·반장) -->
+  <!-- 업무 지시 (12-17: 받은 업무 확인 + 지시하기, 관리자 화면과 같은 orders.js) -->
   <div id="ordArea" hidden>
-    <section class="card">
-      <div class="mhead"><button class="arrow" id="ordBack" type="button" aria-label="돌아가기">‹</button><h2>업무 지시하기</h2><span style="width:38px"></span></div>
-      <div class="field" style="margin-top:10px"><label for="oTo">받는 사람</label><select id="oTo"></select></div>
-      <div class="field" style="margin-top:10px"><label for="oText">할 일</label><textarea id="oText" maxlength="500" placeholder="예: 내일 아침 바트 세척기 필터 청소해 주세요"></textarea></div>
-      <div class="field" style="margin-top:10px"><label for="oDue">언제까지 <span class="mute small">(없으면 비워 두세요)</span></label><input type="date" id="oDue"></div>
-      <button class="btn" id="oSend" type="button" style="margin-top:14px">보내기</button>
-    </section>
-    <section class="card">
-      <h2 style="font-size:17px">보낸 지시 <span class="mute small">(지난 30일)</span></h2>
-      <ul class="olist" id="sentList"></ul>
-    </section>
+    <section class="card" style="padding:10px 14px"><div class="mhead"><button class="arrow" id="ordBack" type="button" aria-label="돌아가기">‹</button><h2>업무 지시</h2><span style="width:38px"></span></div></section>
+    <div id="ordPanel" class="op-wrap" style="margin-top:14px"></div>
   </div>
 
   <section class="card" id="noServer" hidden>
@@ -94,11 +86,12 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1217t"></script>
-<script src="common.js?v=1217t"></script>
-<script src="compare.js?v=1217t"></script>
-<script src="hyg.js?v=1217t"></script>
-<script src="log-board.js?v=1217t"></script>
+<script src="config.js?v=1217v"></script>
+<script src="common.js?v=1217v"></script>
+<script src="compare.js?v=1217v"></script>
+<script src="hyg.js?v=1217v"></script>
+<script src="orders.js?v=1217v"></script>
+<script src="log-board.js?v=1217v"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -133,7 +126,9 @@
   const hyg = W.hygPhone({
     api: (p) => api(p), toast: (t) => toast(t),
     show: () => { show('hygArea'); $('whoBtn').hidden = false; },
-    back: () => openForm(), cardEl: $('hygCard'), areaEl: $('hygArea')
+    back: () => openForm(), cardEl: $('hygCard'), areaEl: $('hygArea'),
+    noCard: () => !$('phCats').hidden, // 책갈피가 있는 사람은 카드 대신 책갈피 숫자로
+    onPending: (n) => { const b = $('phHygBadge'); b.hidden = !n; b.textContent = n; }
   });
 
   function toast(text) {
@@ -298,21 +293,7 @@
     $('ibDoneList').innerHTML = done.map((o) => '<li class="oitem done"><p class="otext">' + W.esc(o.text) + '</p><p class="ometa">' + W.esc(o.from) + ' · ' + short(o.at) + ' · 완료 ' + short(mine(o).at) +
       ' <button type="button" class="link-btn" data-id="' + o.id + '" data-s="">되돌리기</button></p></li>').join('');
     document.querySelectorAll('#inbox [data-id]').forEach((b) => b.addEventListener('click', () => markOrder(b.dataset.id, b.dataset.s)));
-    // 보낸 지시
-    $('oTo').innerHTML = (orders.targets || []).map((t) => '<option value="' + W.esc(t.to) + '">' + W.esc(t.label) + '</option>').join('');
-    const st = { ok: '확인', done: '완료' };
-    $('sentList').innerHTML = orders.sent.length ? orders.sent.map((o) => {
-      const ms = o.members || [];
-      const nDone = ms.filter((n) => ((o.marks || {})[n] || {}).s === 'done').length;
-      return '<li class="oitem' + (ms.length && nDone === ms.length ? ' done' : '') + '"><p class="otext">' + W.esc(o.text) + '</p>' +
-        '<p class="ometa">→ ' + W.esc(o.toLabel) + ' · ' + short(o.at) + ' ' + dueTxt(o) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
-        '<p class="ochips">' + ms.map((n) => { const m = (o.marks || {})[n] || {}; return '<span class="ochip ' + (m.s || 'wait') + '">' + W.esc(n) + ' ' + (st[m.s] || '대기') + '</span>'; }).join('') + '</p>' +
-        '<button type="button" class="link-btn" data-del="' + o.id + '">지우기</button></li>';
-    }).join('') : '<li class="mute small" style="padding:6px 2px">아직 보낸 지시가 없어요.</li>';
-    $('sentList').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
-      if (!(await W.ask('이 지시를 지울까요? 받은 사람 화면에서도 사라져요.', { yes: '지우기', danger: true }))) return;
-      try { const r = await api({ action: 'worker.orderDelete', id: b.dataset.del }); if (!r.ok) throw new Error(r.error); orders = r; renderOrders(); toast('지웠어요'); } catch (e) { alert(e.message); }
-    }));
+    ordP.set(Object.assign({}, orders, { me: me() })); // 업무 지시 화면·책갈피 숫자도 같이
   }
   async function markOrder(id, s) {
     try {
@@ -322,27 +303,23 @@
       toast(s === 'done' ? '완료로 표시했어요 ✓' : s === 'ok' ? '확인했어요 ✓' : '되돌렸어요');
     } catch (e) { alert(e.message); }
   }
-  $('ordBtn').addEventListener('click', async () => {
+  // 업무 지시 화면 (책갈피 '📝 업무 지시' · 메뉴 '업무 지시하기')
+  const ordP = W.ordersPanel({
+    el: $('ordPanel'), toast: (t) => toast(t),
+    call: async (kind, p) => { const r = await api(Object.assign({}, p, { action: 'worker.' + kind })); if (r.ok) { orders = r; r.me = me(); setTimeout(renderOrders, 0); } return r; },
+    canSend: () => canDo('order'),
+    onCount: (n) => { const b = $('phOrdBadge'); b.hidden = !n; b.textContent = n; }
+  });
+  async function openOrders() {
     if (dirty() && !(await W.ask('적던 내용이 저장되지 않았어요. 업무 지시 화면으로 갈까요?', { yes: '그냥 가기' }))) return;
     show('ordArea'); $('whoBtn').hidden = false; window.scrollTo({ top: 0 });
-    $('oDue').min = W.today();
+    document.querySelectorAll('#phCats > *').forEach((x) => x.setAttribute('aria-selected', String(x.id === 'phOrd')));
     loadOrders();
-  });
-  $('ordBack').addEventListener('click', () => openForm());
-  $('oSend').addEventListener('click', async () => {
-    const to = $('oTo').value, text = $('oText').value.trim();
-    if (!to) { alert('받는 사람을 골라 주세요.'); return; }
-    if (!text) { alert('할 일을 적어 주세요.'); $('oText').focus(); return; }
-    const b = $('oSend'); b.disabled = true; b.textContent = '보내는 중…';
-    try {
-      const r = await api({ action: 'worker.orderSend', to, text, due: $('oDue').value });
-      if (!r.ok) throw new Error(r.error);
-      orders = r; renderOrders();
-      $('oText').value = ''; $('oDue').value = '';
-      toast('보냈어요 ✓');
-    } catch (e) { alert(e.message); }
-    finally { b.disabled = false; b.textContent = '보내기'; }
-  });
+  }
+  $('ordBtn').addEventListener('click', openOrders);
+  $('phOrd').addEventListener('click', openOrders);
+  $('phCats').firstElementChild.addEventListener('click', () => { if (!$('ordArea').hidden) $('ordBack').click(); });
+  $('ordBack').addEventListener('click', () => { document.querySelectorAll('#phCats > *').forEach((x, i) => x.setAttribute('aria-selected', String(i === 0))); openForm(); });
 
   window.addEventListener('beforeunload', (e) => { if (!$('formArea').hidden && dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
