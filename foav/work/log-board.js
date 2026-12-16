@@ -241,7 +241,7 @@
           if (miss) missing++;
           if (e && !e.off) { sum.sikpan += W.num(e.sikpan); sum.guk += W.num(e.gukJo) + W.num(e.gukCo); sum.bat += W.num(e.bat); }
           const can = !tooOld(d);
-          const cls = [red ? 'red' : '', miss ? 'miss' : '', d === date ? 'sel' : '', d === t ? 'today' : '', can ? '' : 'old', fut ? 'fut' : ''].join(' ');
+          const cls = [red ? 'red' : '', miss ? 'miss' : '', d === date ? 'sel' : '', d === t ? 'today' : '', can ? '' : 'old', fut ? 'fut' : '', e && e.off ? 'offday' : ''].join(' ');
           const v = (k) => W.esc(e && !W.blank(e[k]) ? e[k] : '');
           const wh = '<td class="who">' + W.esc(e ? String(e.author || '').replace(' · 종이 대조', ' (종이)') : '') + '</td>';
           const vals = fut ? '<td colspan="3" class="dg"></td><td class="ls"></td><td class="ls"></td><td class="who"></td>' : e && e.off ? '<td colspan="3" class="mute dg">휴무</td><td class="ls"></td><td class="ls"></td>' + wh :
