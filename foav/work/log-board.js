@@ -39,7 +39,7 @@
         '<div class="field"><label>바트</label><input data-k="bat" inputmode="numeric" pattern="[0-9]*" placeholder="개수"></div>' +
       '</div>' +
     '</div>' +
-    '<div class="sec-ls">' +
+    '<div class="sec-ls lb-secLs">' +
       '<div class="sep only-all"></div>' +
       '<p class="lead-note lb-leadNote"></p>' +
       '<div class="grid2">' +
@@ -49,7 +49,7 @@
       '<p class="gas-hint lb-gasHint"></p>' +
     '</div>' +
     '<div class="sec-etc">' +
-      '<div class="field"><label>요청사항 <span class="mute small">(없으면 비워 두세요)</span></label><textarea data-k="memo" maxlength="500" placeholder="예: 세제 2통 주문 부탁드려요"></textarea></div>' +
+      '<div class="field lb-memoF"><label>요청사항 <span class="mute small">(없으면 비워 두세요)</span></label><textarea data-k="memo" maxlength="500" placeholder="예: 세제 2통 주문 부탁드려요"></textarea></div>' +
       '<div class="sep"></div>' +
       '<label class="off"><input type="checkbox" data-k="off"> 이날은 작업 없음 (휴무)</label>' +
     '</div>' +
@@ -85,6 +85,9 @@
     function applyRole() {
       f('lb-leadNote').textContent = canDo('stock') ? '' : '가스·세제 재고는 ' + who('stock') + '만 적는 칸이에요.';
       f('lb-leadNote').hidden = canDo('stock');
+      // 12-17 대표님: 권한 없는 칸(가스·세제 재고, 요청사항)은 아예 안 보이게
+      f('lb-secLs').hidden = !canDo('stock');
+      f('lb-memoF').hidden = !canDo('memo');
       inputs.forEach((x) => {
         const k = x.dataset.k;
         if (x.type === 'checkbox') { x.closest('label').classList.toggle('no-perm', !canDo(KEY_PERM[k])); return; }
@@ -181,7 +184,10 @@
 
     function setMode(m) {
       FORM.dataset.mode = m;
-      f('lb-more').textContent = m === 'ls' ? '식판·국그릇·바트·요청사항·휴무도 보기 ▾' : '가스·세제 재고·요청사항·휴무도 보기 ▾';
+      // 권한 없는 칸은 말에서도 빼요 (12-17 대표님: 일반은 식판·국그릇·바트·휴무만)
+      const more = (m === 'ls' ? ['식판·국그릇·바트', canDo('memo') && '요청사항', canDo('off') && '휴무'] : [canDo('stock') && '가스·세제 재고', canDo('memo') && '요청사항', canDo('off') && '휴무']).filter(Boolean);
+      f('lb-more').textContent = more.join('·') + '도 보기 ▾';
+      f('lb-more').hidden = !more.length;
       const first = inp(m === 'ls' ? 'gas' : 'sikpan');
       if (m !== 'all' && first && !first.disabled) setTimeout(() => first.focus({ preventScroll: true }), 80);
     }

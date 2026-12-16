@@ -779,3 +779,50 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 #phCats > *, .cats.bm > * { flex: 0 0 auto; border: 0; background: rgba(255,255,255,.16); color: rgba(255,255,255,.88); border-radius: 11px 11px 0 0; padding: 9px 13px 8px; font: inherit; font-weight: 800; font-size: 14px; white-space: nowrap; letter-spacing: -0.3px; text-decoration: none; }
 #phCats > [aria-selected="true"], .cats.bm > [aria-selected="true"] { background: var(--bg); color: var(--blue-deep); }
 @media (max-width: 380px) { #phCats > *, .cats.bm > * { padding: 9px 9px 8px; font-size: 13px; } }
+.hr-print .pb-st > span { display: block; } /* 12-17: 팀장·대표이사 한 줄씩 */
+/* 결재란 줄 맞춤 (12-17): 이름표 너비·칸 너비·버튼 너비를 같게 */
+.hr-signers .hr-sh { min-width: 3.6em; }
+.hr-sg label { display: inline-flex; align-items: center; gap: 6px; }
+.hr-sg .sg-l { display: inline-block; width: 4.3em; }
+.hr-sg input, .hr-sg select { width: 96px; min-width: 0; box-sizing: border-box; height: 32px; }
+.hr-sg .mini { min-width: 70px; height: 32px; text-align: center; }
+/* 이달 검사 일정 (12-17): 폰에서 누르기 쉽게 */
+.hr-plan { line-height: 1.4; }
+.hr-plan .hp-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hr-plan .hp-edit { margin-left: auto; }
+.hr-plan .hp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hr-plan .hp-chips .hr-chip { margin: 0; padding: 6px 12px; font-size: 13px; }
+.hr-plan .hp-info { margin: 8px 0 0; }
+@media (max-width: 720px) {
+  .hr-plan .hp-head b { font-size: 15px; }
+  .hr-plan .hp-edit { padding: 8px 12px; font-size: 14px; }
+  .hr-plan .hp-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hr-plan .hp-chips .hr-chip { padding: 11px 6px; font-size: 14px; text-align: center; border-radius: 10px; }
+  .hr-plan .hp-info { font-size: 13px; line-height: 1.5; }
+}
+/* 결재란 폰 (12-17): 검사자·팀장·대표이사를 한 줄씩, 같은 너비로 */
+@media (max-width: 720px) {
+  .hr-row.hr-signers { display: block; }
+  .hr-signers .hr-sh { display: block; margin: 0 0 4px; font-size: 13px; }
+  .hr-signers .hr-sg { display: flex; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 8px; }
+  .hr-signers .hr-sg label { flex: 1; min-width: 0; }
+  .hr-signers .hr-sg input, .hr-signers .hr-sg select { flex: 1; width: auto; height: 38px; font-size: 15px; }
+  .hr-signers .hr-sg .mini { min-width: 84px; height: 38px; font-size: 14px; }
+}
+/* 작동 중 표시 (12-17) */
+.w-busy[hidden], .w-cover[hidden] { display: none; }
+.w-busy-bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 9998; overflow: hidden; background: rgba(43,92,230,.15); }
+.w-busy-bar i { position: absolute; top: 0; left: -40%; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, #2b5ce6, #17a06b, transparent); animation: wBar 1.1s ease-in-out infinite; }
+@keyframes wBar { to { left: 100%; } }
+.w-busy-pill { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9998; display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: rgba(23,34,60,.88); color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.18); animation: wIn .2s ease-out; }
+@keyframes wIn { from { opacity: 0; transform: translate(-50%, 8px); } }
+.w-spin { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.3); border-top-color: #fff; animation: wSpin .75s linear infinite; flex: none; }
+.w-spin.big { width: 38px; height: 38px; border-width: 4px; border-color: rgba(43,92,230,.18); border-top-color: #2b5ce6; }
+@keyframes wSpin { to { transform: rotate(360deg); } }
+.w-cover { position: fixed; inset: 0; z-index: 9997; display: grid; place-items: center; background: rgba(244,246,250,.92); animation: wFade .15s ease-out; }
+@keyframes wFade { from { opacity: 0; } }
+.w-cover-box { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.w-cover-box p { margin: 0; font-weight: 800; font-size: 16px; color: var(--blue-deep); }
+@media (prefers-reduced-motion: reduce) { .w-busy-bar i, .w-spin { animation-duration: 2.5s; } }
+@media (max-width: 720px) { .hr-tools .hr-row:first-child { justify-content: center; } } /* 12-17: 폰에서 ‹ 2026년 12월 › 가운데 */
+.editor .lb-secLs[hidden], .editor .lb-memoF[hidden] { display: none !important; } /* 12-17: 권한 없는 칸 숨김 */

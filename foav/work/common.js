@@ -5,7 +5,33 @@
   W.endpoint = () => String(window.WORK_ENDPOINT || '').trim();
 
   /** 서버 호출. text/plain 으로 보내야 구글 앱스 스크립트가 추가 확인 없이 받습니다. */
+  /* 작동 중 표시 (12-17 대표님: 버퍼 걸리는 곳은 전부 '작동 중' 애니메이션)
+     - 서버를 부르면 0.25초 뒤부터 화면 맨 위에 흐르는 줄 + 아래 '불러오는 중' 알약이 떠요
+     - W.busy('들어가는 중…') / W.busy(false) : 화면 전체를 덮는 큰 표시 (자동 로그인처럼 기다려야 할 때) */
+  let busyN = 0, busyT = null, busyEl = null, coverEl = null;
+  const busyDom = () => {
+    if (busyEl) return;
+    busyEl = document.createElement('div'); busyEl.className = 'w-busy'; busyEl.hidden = true;
+    busyEl.innerHTML = '<div class="w-busy-bar"><i></i></div><div class="w-busy-pill"><span class="w-spin"></span>불러오는 중…</div>';
+    document.body.appendChild(busyEl);
+  };
+  const busyOn = () => { busyN++; if (busyN === 1) { clearTimeout(busyT); busyT = setTimeout(() => { busyDom(); busyEl.hidden = false; }, 250); } };
+  const busyOff = () => { busyN = Math.max(0, busyN - 1); if (!busyN) { clearTimeout(busyT); if (busyEl) busyEl.hidden = true; } };
+  W.busy = (msg) => {
+    if (!coverEl) {
+      coverEl = document.createElement('div'); coverEl.className = 'w-cover'; coverEl.hidden = true;
+      coverEl.innerHTML = '<div class="w-cover-box"><span class="w-spin big"></span><p></p></div>';
+      document.body.appendChild(coverEl);
+    }
+    if (msg === false) { coverEl.hidden = true; return; }
+    coverEl.querySelector('p').textContent = msg || '잠시만요…'; coverEl.hidden = false;
+  };
+
   W.api = async (payload) => {
+    busyOn();
+    try { return await apiRaw(payload); } finally { busyOff(); }
+  };
+  const apiRaw = async (payload) => {
     const url = W.endpoint();
     if (!url) throw new Error('아직 서버 주소가 연결되지 않았어요. (config.js)');
     let res;

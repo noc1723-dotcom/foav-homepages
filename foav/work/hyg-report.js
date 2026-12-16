@@ -39,9 +39,10 @@
           '<div class="hr-row hr-signers"><b class="small hr-sh">' + h + '</b>' +
           slots.map(([k, l]) => k === 'insp'
             // 검사자 (12-17 대표님): 반장 명단에서 골라 '확인'
-            ? '<span class="hr-sg" data-slot="insp"><label>' + l + ' <select data-insp></select></label><button class="mini" type="button" data-insp-ok>확인</button></span>'
-            : '<span class="hr-sg" data-slot="' + k + '"><label>' + l + ' <input type="text" maxlength="20" data-signer="' + k + '"></label>' +
-            '<button class="mini" type="button" data-img="' + k + '">서명</button><button class="mini sg-btn" type="button" data-sign="' + k + '">결재</button></span>').join('') +
+            ? '<span class="hr-sg" data-slot="insp"><label><span class="sg-l">' + l + '</span><select data-insp></select></label><button class="mini" type="button" data-insp-ok>확인</button></span>'
+            : '<span class="hr-sg" data-slot="' + k + '"><label><span class="sg-l">' + l + '</span><input type="text" maxlength="20" data-signer="' + k + '"></label>' +
+            // 12-17 대표님: 결재란엔 서명 버튼 없이 결재(체크·해지)만
+            '<button class="mini sg-btn" type="button" data-sign="' + k + '">결재</button></span>').join('') +
           '</div>').join('') +
         '<input type="file" accept="image/*" hidden data-imgfile>' +
         '<div class="hr-plan"></div><div class="hr-plan-edit" hidden></div>' +
@@ -124,7 +125,7 @@
     const signState = () => [['lead', '팀장'], ['boss', '대표이사']].map(([k, l]) => {
       const ok = !!(data && data.sign && data.sign[k]), nm = (((data && data.signers) || {})[k] || '').trim();
       return '<span class="' + (ok ? 'ok' : 'no') + '">' + W.esc((l + ' ' + nm).trim()) + ' ' + (ok ? '결재 ✓' : '미결재') + '</span>';
-    }).join(' · ');
+    }).join('');
     const printLabel = () => (signedAll() ? '⬇ PDF 저장' : '🔒 PDF 저장') + '<small class="pb-st">' + signState() + '</small>';
     /* PDF 저장 (12-17 대표님: 인쇄 창 없이 파일로 바로 받기). 표지(세로)·일지(가로)·사진(세로)을 쪽마다 방향 맞춰 A4로 */
     let pdfTools = null;
@@ -275,11 +276,12 @@
       }
       ['lead', 'boss'].forEach((k) => {
         const inp = q('[data-signer="' + k + '"]'); if (document.activeElement !== inp) inp.value = sn[k] || '';
-        const b = q('[data-img="' + k + '"]'); b.textContent = si[sn[k]] ? '서명 ✓' : '서명 올리기'; b.classList.toggle('on', !!si[sn[k]]);
       });
-      q('.hr-plan').innerHTML = '<b>이달 검사 일정</b> ' + chips + (data.plan ? '<span class="hr-chip changed">바꾼 일정</span>' : '') +
-        ' <button class="mini" type="button" data-plan-edit>✏️ 검사일 바꾸기</button>' +
-        '<span class="mute small"> · 기록 ' + f.rows.length + '건 · 온도·습도는 ' + E(data.loc || '') + ' 날씨</span>';
+      // 12-17 대표님: 폰에서도 누르기 쉽게 — 제목 / 날짜 단추 / 바꾸기 단추 / 안내 글을 한 줄씩
+      q('.hr-plan').innerHTML = '<div class="hp-head"><b>이달 검사 일정</b>' + (data.plan ? '<span class="hr-chip changed">바꾼 일정</span>' : '') +
+        '<button class="mini hp-edit" type="button" data-plan-edit>✏️ 검사일 바꾸기</button></div>' +
+        '<div class="hp-chips">' + chips + '</div>' +
+        '<p class="hp-info mute small">기록 ' + f.rows.length + '건 · 온도·습도는 ' + E(data.loc || '') + ' 날씨로 자동</p>';
       q('[data-plan-edit]').addEventListener('click', () => planEditor(f));
       q('.hr-plan').querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => o.onInspect && o.onInspect(b.dataset.go)));
       const pages = [];
