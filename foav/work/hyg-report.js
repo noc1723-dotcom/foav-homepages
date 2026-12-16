@@ -17,7 +17,7 @@
   W.hygReport = (o) => {
     const el = o.el, pics = {};
     let Y, M, data = null;
-    const opt = { cover: true, photos: true };
+    const opt = { cover: false, photos: false }; // 처음엔 입력값 표만 (빠르게). 표지·사진은 체크하면 나와요 (12-17 대표님)
 
     el.innerHTML =
       '<div class="card hr-tools">' +
@@ -28,8 +28,8 @@
           '<button class="btn hr-print" type="button">🖨 인쇄 / PDF로 저장</button>' +
         '</div>' +
         '<div class="hr-row hr-opts">' +
-          '<label><input type="checkbox" data-opt="cover" checked> 표지 리포트</label>' +
-          '<label><input type="checkbox" data-opt="photos" checked> 사진 첨부</label>' +
+          '<label><input type="checkbox" data-opt="cover"> 표지 리포트</label>' +
+          '<label><input type="checkbox" data-opt="photos"> 사진 첨부</label>' +
           '<label class="hr-to">제출처 <input type="text" maxlength="40" placeholder="비우면 ‘고객사 귀중’"></label>' +
           '<span class="hr-gap"></span>' +
         '</div>' +
