@@ -7,7 +7,7 @@
 <title>작업일지 관리 · 포아브 협업</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1217b">
+<link rel="stylesheet" href="work.css?v=1217c">
 </head>
 <body class="admin">
 <header class="bar">
@@ -75,7 +75,7 @@
   <section id="tab-settings" hidden>
     <div class="card">
       <h2>작업자 등록 관리</h2>
-      <p class="small mute"><b>관리자·직책자</b>는 사람마다 <b>아이디와 비밀번호</b>를 정해 줘야 들어올 수 있어요. 관리자는 같은 아이디로 이 관리자 화면에도 들어와요.<br>
+      <p class="small mute"><b>관리자·부관리자·반장</b>는 사람마다 <b>아이디와 비밀번호</b>를 정해 줘야 들어올 수 있어요. 관리자는 같은 아이디로 이 관리자 화면에도 들어와요.<br>
         <b>일반</b>은 따로 등록하지 않아요. QR을 찍고 공용 번호를 넣으면 바로 일반 권한으로 들어와요.<br>
         잠깐 쉬는 분은 ‘사용’을 끄면 로그인이 막히고, 지워도 그동안 적은 기록은 남아요.<br><b>저장 버튼은 따로 없어요.</b> 칸을 고치고 다른 곳을 누르면 바로 저장되고, 아래에 ‘저장했어요 ✓’가 떠요.</p>
       <div class="tablewrap" style="margin-top:10px">
@@ -126,12 +126,12 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1217b"></script>
-<script src="common.js?v=1217b"></script>
-<script src="compare.js?v=1217b"></script>
-<script src="hyg.js?v=1217b"></script>
-<script src="hyg-report.js?v=1217b"></script>
-<script src="log-board.js?v=1217b"></script>
+<script src="config.js?v=1217c"></script>
+<script src="common.js?v=1217c"></script>
+<script src="compare.js?v=1217c"></script>
+<script src="hyg.js?v=1217c"></script>
+<script src="hyg-report.js?v=1217c"></script>
+<script src="log-board.js?v=1217c"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -342,7 +342,7 @@
     $('gasNow').textContent = gb.use ? '사용량 ' + Number(gb.use).toLocaleString('ko-KR') + '에 ' + W.won(gb.won) + ' → 1당 약 ' + W.won(W.gasPrice(gb)) : '없음';
     $('aiState').innerHTML = settings.ai ? '<span style="color:var(--ok)">✓ 사진 읽기(AI) 키가 들어가 있어요.</span>' : '<span style="color:var(--red)">사진 읽기(AI) 키가 아직 없어요. 스크립트 속성 ANTHROPIC_API_KEY 를 넣어야 종이 대조를 쓸 수 있어요.</span>';
     const roles = settings.roles || {}, order = Object.keys(roles);
-    const login = (r) => r === 'S' || r === 'lead'; // 아이디·비밀번호로 들어오는 등급
+    const login = (r) => r !== 'staff'; // 아이디·비밀번호로 들어오는 등급 (관리자·부관리자·반장)
     const opts = (sel) => order.filter(login).map((r) => '<option value="' + r + '"' + (r === sel ? ' selected' : '') + '>' + W.esc(roles[r]) + '</option>').join('');
     $('newRole').innerHTML = opts('lead');
     // 일지 작성자 명단

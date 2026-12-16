@@ -766,3 +766,4 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 .reload-btn { background: rgba(255,255,255,.14); border: 0; color: #fff; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .reload-btn:hover { background: rgba(255,255,255,.26); }
 @media (max-width: 420px) { .reload-btn span { display: none; } .reload-btn { font-size: 17px; padding: 5px 11px; } }
+.r-chief { color: #0f7b52 !important; } /* 반장 (12-17) */
