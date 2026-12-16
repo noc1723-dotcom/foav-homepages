@@ -28,6 +28,7 @@
       '<section class="card op-memo" hidden><h2 class="ib-h">💬 작업일지 요청사항 <b class="op-memoCount"></b></h2><ul class="olist op-memoList"></ul></section>' +
       sendCard('ord', '📝 업무 지시하기', '(아랫사람에게)', '예: 내일 아침 바트 세척기 필터 청소해 주세요') +
       sendCard('req', '🙋 업무 요청하기', '(윗사람에게)', '예: 세제가 다 떨어졌어요. 2통 주문 부탁드려요') +
+      '<section class="card op-belowBox" hidden><h2 style="font-size:17px">👀 아랫사람이 받은 지시 <span class="mute small">(다른 분이 보낸 것 · 이 주에 걸친 기간만)</span></h2><ul class="olist op-below"></ul></section>' +
       '<section class="card op-sentBox"><h2 style="font-size:17px">보낸 지시·요청 <span class="mute small">(이 주에 걸친 기간만)</span></h2><ul class="olist op-sent"></ul></section>';
     const box = (k) => el.querySelector('.op-send[data-k="' + k + '"]');
     const q = (c) => el.querySelector('.' + c);
@@ -120,6 +121,17 @@
       q('op-sentBox').hidden = !data.sent.length && box('ord').hidden && box('req').hidden;
       const st = { ok: '응답', done: '완료' };
       const sentW = data.sent.filter((x) => inWk(x, true)); // 보낸 쪽은 정한 기간 동안만 보이고 지나면 사라져요 (12-17)
+      // 아랫사람이 받은 지시 (12-17): 보기만, 사람마다 응답·완료 불
+      const belowW = (data.below || []).filter((x) => (x.members || []).length && inWk(x, true));
+      q('op-belowBox').hidden = !(data.below || []).length;
+      q('op-below').innerHTML = belowW.length ? belowW.map((x) => {
+        const ms = x.members || [], nDone = ms.filter((nm) => ((x.marks || {})[nm] || {}).s === 'done').length;
+        return '<li class="oitem' + (ms.length && nDone === ms.length ? ' done' : '') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
+          '<p class="ometa">' + E(x.from) + ' → ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
+          '<div class="who-lamps">' + ms.map((nm) => { const m = (x.marks || {})[nm] || {};
+            return '<div class="wl"><b>' + E(nm) + '</b><span class="lamp ok' + (m.s ? ' on' : '') + '"><i></i>응답</span><span class="lamp done' + (m.s === 'done' ? ' on' : '') + '"><i></i>완료</span>' +
+              (m.at ? '<small>' + short(m.at) + '</small>' : '') + '</div>'; }).join('') + '</div></li>';
+      }).join('') : '<li class="mute small" style="padding:6px 2px">이 주에는 없어요.</li>';
       q('op-sent').innerHTML = sentW.length ? sentW.map((x) => {
         const ms = x.members || [], nDone = ms.filter((nm) => ((x.marks || {})[nm] || {}).s === 'done').length;
         return '<li class="oitem' + (ms.length && nDone === ms.length ? ' done' : '') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
