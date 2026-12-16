@@ -8,11 +8,17 @@
 <title>작업일지 · 포아브 협업</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1217k">
+<link rel="stylesheet" href="work.css?v=1217m">
 </head>
 <body>
 <header class="bar">
   <div class="brand">작업일지<small>포아브 협업 · 다가감 세척</small></div>
+  <!-- 반장급 이상 (12-17 대표님): 위생검사일지·양식지는 관리자 화면으로 바로 (다시 로그인 없이) -->
+  <nav class="cats" id="phCats" hidden>
+    <button type="button" aria-selected="true">📒 작업일지</button>
+    <a href="admin.html?cat=hygiene&amp;from=phone" role="button">🧼 위생검사일지</a>
+    <a href="admin.html?cat=forms&amp;from=phone" role="button">📄 양식지</a>
+  </nav>
   <div class="bar-right"><button class="who" id="whoBtn" type="button" hidden></button><button type="button" class="reload-btn" onclick="location.reload()" title="새로고침" aria-label="새로고침">⟳<span> 새로고침</span></button></div>
 </header>
 
@@ -88,16 +94,16 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1217k"></script>
-<script src="common.js?v=1217k"></script>
-<script src="compare.js?v=1217k"></script>
-<script src="hyg.js?v=1217k"></script>
-<script src="log-board.js?v=1217k"></script>
+<script src="config.js?v=1217m"></script>
+<script src="common.js?v=1217m"></script>
+<script src="compare.js?v=1217m"></script>
+<script src="hyg.js?v=1217m"></script>
+<script src="log-board.js?v=1217m"></script>
 <script>
 (() => {
   const W = window.Work;
   const $ = (id) => document.getElementById(id);
-  const LS = { pin: 'work.pin', name: 'work.name', pw: 'work.pw', role: 'work.role' };
+  const LS = { pin: 'work.pin', name: 'work.name', pw: 'work.pw', role: 'work.role', id: 'work.id' };
   let writers = [], perms = {}, roles = {};
 
   const pin = () => localStorage.getItem(LS.pin) || '';
@@ -106,7 +112,7 @@
   const logged = () => !!myPw();
   const me = () => (logged() ? localStorage.getItem(LS.name) || '' : '일반');
   const myRole = () => (logged() ? localStorage.getItem(LS.role) || '' : 'staff');
-  const logout = () => { localStorage.removeItem(LS.name); localStorage.removeItem(LS.pw); localStorage.removeItem(LS.role); };
+  const logout = () => { localStorage.removeItem(LS.name); localStorage.removeItem(LS.pw); localStorage.removeItem(LS.role); localStorage.removeItem(LS.id); };
   const LSW = 'work.writer'; // 일반 폰에서 마지막으로 고른 작성자
   /* 등급별 권한 (관리자 화면 '등급별 권한' 표에서 정해요) */
   const canDo = (f) => (perms[f] || []).indexOf(myRole()) >= 0;
@@ -149,7 +155,7 @@
       if (logged()) { // 아이디로 들어온 폰: 아직 비밀번호가 맞는지, 등급이 바뀌지 않았는지 확인
         const w = await W.api({ action: 'worker.whoami', pin: pin(), name: me(), pw: myPw() });
         if (!w.ok) { logout(); askPw(w.error + ' 다시 로그인해 주세요.'); return; }
-        localStorage.setItem(LS.role, w.me.role); openForm(); return;
+        localStorage.setItem(LS.role, w.me.role); if (w.me.id) localStorage.setItem(LS.id, w.me.id); openForm(); return;
       }
       openForm(); // 로그인 안 한 폰은 바로 일반 화면
     } catch (e) {
@@ -189,7 +195,7 @@
     try {
       const r = await W.api({ action: 'worker.whoami', pin: pin(), loginId: id, pw: v });
       if (!r.ok) { msg.className = 'msg err'; msg.textContent = r.error; return; }
-      localStorage.setItem(LS.name, r.me.name); localStorage.setItem(LS.pw, v); localStorage.setItem(LS.role, r.me.role);
+      localStorage.setItem(LS.name, r.me.name); localStorage.setItem(LS.pw, v); localStorage.setItem(LS.role, r.me.role); localStorage.setItem(LS.id, r.me.id || id);
       msg.textContent = ''; openForm();
     } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
     finally { $('pwBtn').disabled = false; }
@@ -211,9 +217,12 @@
     $('leadTitle').textContent = (roles[myRole()] || '') + ' 메뉴';
     $('cmpBtn').hidden = !canDo('paper');
     $('adminLink').hidden = !canDo('admin');
+    $('phCats').hidden = !(logged() && canDo('admin') && localStorage.getItem(LS.id));
+    if (!$('phCats').hidden) $('adminLink').hidden = true; // 책갈피가 있으면 '관리자 화면 열기'는 빼요
     $('ordBtn').hidden = !canDo('order');
     $('ordSub').textContent = { S: '부관리자·반장·일반에게', lead: '반장·일반에게' }[myRole()] || '일반에게';
     $('leadCard').hidden = $('leadCard').hidden && !canDo('order');
+    if ($('cmpBtn').hidden && $('ordBtn').hidden && $('adminLink').hidden) $('leadCard').hidden = true;
     loadOrders();
     if (canDo('hyg')) hyg.card(); else $('hygCard').hidden = true;
     board.setWriters(logged() ? [] : writers);

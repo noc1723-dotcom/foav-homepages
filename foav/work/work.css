@@ -769,3 +769,13 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 @media (max-width: 420px) { .reload-btn span { display: none; } .reload-btn { font-size: 17px; padding: 5px 11px; } }
 .r-chief { color: #0f7b52 !important; } /* 반장 (12-17) */
 .lb-sum .work-days { color: var(--blue); font-weight: 800; }
+/* 폰 위쪽 큰 갈래 (반장급 이상, 12-17) */
+.cats a { color: rgba(255,255,255,.8); border-radius: 9px; padding: 8px 14px; font-weight: 800; font-size: 15px; text-decoration: none; text-align: center; }
+@media (max-width: 720px) { .cats a { flex: 1; white-space: nowrap; font-size: 13.5px; padding: 9px 4px; letter-spacing: -0.3px; } }
+/* 폰 책갈피 탭 (12-17 대표님: 위 왼쪽에 책갈피처럼) */
+.bar:has(#phCats:not([hidden])), .admin .bar:has(.cats.bm:not([hidden])) { flex-wrap: wrap; padding-bottom: 0; }
+#phCats[hidden] { display: none; }
+#phCats, .admin .bar .cats.bm { order: 3; width: 100%; margin: 10px 0 0; padding: 0; gap: 3px; background: none; border-radius: 0; justify-content: flex-start; }
+#phCats > *, .cats.bm > * { flex: 0 0 auto; border: 0; background: rgba(255,255,255,.16); color: rgba(255,255,255,.88); border-radius: 11px 11px 0 0; padding: 9px 13px 8px; font: inherit; font-weight: 800; font-size: 14px; white-space: nowrap; letter-spacing: -0.3px; text-decoration: none; }
+#phCats > [aria-selected="true"], .cats.bm > [aria-selected="true"] { background: var(--bg); color: var(--blue-deep); }
+@media (max-width: 380px) { #phCats > *, .cats.bm > * { padding: 9px 9px 8px; font-size: 13px; } }

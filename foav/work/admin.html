@@ -7,7 +7,7 @@
 <title>작업일지 관리 · 포아브 협업</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1217k">
+<link rel="stylesheet" href="work.css?v=1217m">
 </head>
 <body class="admin">
 <header class="bar">
@@ -126,19 +126,23 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1217k"></script>
-<script src="common.js?v=1217k"></script>
-<script src="compare.js?v=1217k"></script>
-<script src="hyg.js?v=1217k"></script>
-<script src="hyg-report.js?v=1217k"></script>
-<script src="log-board.js?v=1217k"></script>
+<script src="config.js?v=1217m"></script>
+<script src="common.js?v=1217m"></script>
+<script src="compare.js?v=1217m"></script>
+<script src="hyg.js?v=1217m"></script>
+<script src="hyg-report.js?v=1217m"></script>
+<script src="log-board.js?v=1217m"></script>
 <script>
 (() => {
   const W = window.Work;
   const $ = (id) => document.getElementById(id);
   const KEY = 'work.adminKey';
   // 들어온 방법: 대표님 비밀번호 { key } 또는 관리자 { user, userPw }
+  const qs = new URLSearchParams(location.search), fromPhone = qs.get('from') === 'phone';
+  if (fromPhone) $('cats').classList.add('bm'); // 폰에서 왔으면 책갈피 모양 그대로
   let cred = (() => { const v = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || ''; try { const o = JSON.parse(v); if (o && typeof o === 'object') return o; } catch (e) {} return v ? { key: v } : null; })();
+  // 폰에서 로그인한 반장급이 위생검사일지·양식지를 누르고 오면 다시 로그인하지 않게 (12-17)
+  if (fromPhone && localStorage.getItem('work.id') && localStorage.getItem('work.pw')) cred = { user: localStorage.getItem('work.id'), userPw: localStorage.getItem('work.pw') };
   let settings = { workers: [], pin: '' };
   const now = new Date();
   let Y = now.getFullYear(), M = now.getMonth() + 1;
@@ -161,7 +165,7 @@
     board.setLabel((meN.boss ? '관리자' : meN.name) + '(으)로 저장');
     // 반장·부관리자(12-17): 작업일지·위생검사일지·양식지는 보이고, 설정은 관리자만. 종이 대조·가스 비용은 권한표대로
     $('loginCard').hidden = true; $('cats').hidden = false; $('setBtn').hidden = !meN.canSet && meN.canSet !== undefined;
-    switchCat('log');
+    switchCat(['hygiene', 'forms'].indexOf(qs.get('cat')) >= 0 ? qs.get('cat') : 'log');
   }
   $('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -173,7 +177,7 @@
     catch (err) { msg.textContent = err.message; msg.className = 'msg err'; }
     finally { $('loginBtn').disabled = false; }
   });
-  if (cred && W.endpoint()) login(cred, !!localStorage.getItem(KEY)).catch(() => {});
+  if (cred && W.endpoint()) login(cred, !fromPhone && !!localStorage.getItem(KEY)).catch(() => {});
 
   /* 위생검사 월간 보고서 */
   const hygR = W.hygReport({ el: $('hygReport'), call, who: () => { const m = settings.me || {}; return m.boss ? '관리자' : m.name; }, onInspect: (d) => hygF.open(d), people: () => settings.people || [] });
@@ -190,6 +194,7 @@
   /* 큰 갈래 */
   document.querySelectorAll('#cats button').forEach((b) => b.addEventListener('click', () => switchCat(b.dataset.cat)));
   function switchCat(c) {
+    if (c === 'log' && fromPhone) { location.href = 'index.html'; return; } // 폰에서 왔으면 작업일지는 폰 화면으로
     document.querySelectorAll('#cats button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === c)));
     $('setBtn').setAttribute('aria-pressed', String(c === 'settings'));
     ['hygiene', 'forms'].forEach((x) => { $('tab-' + x).hidden = x !== c; });
