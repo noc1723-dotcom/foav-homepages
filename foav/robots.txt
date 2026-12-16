@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /work/
 
 Sitemap: https://foaveum.co.kr/sitemap.xml

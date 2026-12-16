@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1d3f8a">
+<title>작업일지 입력 · 포아브 협업</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="work.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">작업일지<small>포아브 협업 · 다가감 세척</small></div>
+  <button class="who" id="whoBtn" type="button" hidden></button>
+</header>
+
+<main class="wrap">
+  <!-- 1. 공용 번호 -->
+  <section class="card" id="pinCard" hidden>
+    <h1 style="font-size:22px">공용 번호를 넣어 주세요</h1>
+    <p class="mute small" style="margin:6px 0 0">현장에서 같이 쓰는 숫자 4자리예요. 한 번만 넣으면 이 폰이 기억해요.</p>
+    <form id="pinForm">
+      <div class="pin"><input id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="공용 번호 4자리"></div>
+      <button class="btn" id="pinBtn" type="submit">들어가기</button>
+      <p class="msg" id="pinMsg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- 2-1. 관리자·직책자 로그인 (사람마다 아이디·비밀번호) -->
+  <section class="card" id="pwCard" hidden>
+    <h1 style="font-size:22px">관리자·직책자 로그인</h1>
+    <p class="mute small" style="margin:6px 0 0">관리자에게 받은 아이디와 비밀번호를 넣어 주세요. 한 번 넣으면 이 폰이 기억해요.</p>
+    <form id="pwForm" style="margin-top:14px">
+      <div class="field"><label for="idInput">아이디</label><input id="idInput" autocomplete="username" autocapitalize="off" spellcheck="false" style="font-size:20px"></div>
+      <div class="field" style="margin-top:10px"><label for="pwInput">비밀번호</label><input type="password" id="pwInput" autocomplete="current-password" style="font-size:20px"></div>
+      <button class="btn" id="pwBtn" type="submit" style="margin-top:12px">로그인</button>
+      <button class="btn ghost" id="pwBack" type="button" style="margin-top:8px">← 일반으로 계속하기</button>
+      <p class="msg" id="pwMsg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- 3. 입력 -->
+  <div id="formArea" hidden>
+    <section class="card inbox" id="inbox" hidden>
+      <h2 class="ib-h">📌 받은 업무 <b id="ibCount"></b></h2>
+      <ul class="olist" id="ibList"></ul>
+      <details id="ibDone" hidden><summary id="ibDoneSum">다 한 업무</summary><ul class="olist" id="ibDoneList"></ul></details>
+    </section>
+    <section class="card hyg-card" id="hygCard" hidden></section>
+    <section class="card lead-card" id="leadCard" hidden>
+      <p class="small" style="margin:0 0 8px"><b id="leadTitle">메뉴</b></p>
+      <button class="btn photo-btn" id="cmpBtn" type="button">📋 한 달 종이 일지 대조하기 <small>월말이나 월초에 한 번</small></button>
+      <button class="btn order-btn" id="ordBtn" type="button" style="margin-top:8px">📝 업무 지시하기 <small id="ordSub"></small></button>
+      <a class="btn ghost" id="adminLink" href="admin.html" style="margin-top:8px;display:block;text-align:center">🔧 관리자 화면 열기</a>
+    </section>
+
+    <!-- 한 달 표 + 줄 아래 입력 칸 (log-board.js · 관리자 화면과 같은 코드) -->
+    <section class="card mcard" id="logBoard"></section>
+
+  </div>
+
+  <div id="cmpArea" hidden></div>
+  <!-- 위생검사 적기 (hyg.js) -->
+  <div id="hygArea" hidden></div>
+
+  <!-- 업무 지시하기 (관리자·직책자) -->
+  <div id="ordArea" hidden>
+    <section class="card">
+      <div class="mhead"><button class="arrow" id="ordBack" type="button" aria-label="돌아가기">‹</button><h2>업무 지시하기</h2><span style="width:38px"></span></div>
+      <div class="field" style="margin-top:10px"><label for="oTo">받는 사람</label><select id="oTo"></select></div>
+      <div class="field" style="margin-top:10px"><label for="oText">할 일</label><textarea id="oText" maxlength="500" placeholder="예: 내일 아침 바트 세척기 필터 청소해 주세요"></textarea></div>
+      <div class="field" style="margin-top:10px"><label for="oDue">언제까지 <span class="mute small">(없으면 비워 두세요)</span></label><input type="date" id="oDue"></div>
+      <button class="btn" id="oSend" type="button" style="margin-top:14px">보내기</button>
+    </section>
+    <section class="card">
+      <h2 style="font-size:17px">보낸 지시 <span class="mute small">(지난 30일)</span></h2>
+      <ul class="olist" id="sentList"></ul>
+    </section>
+  </div>
+
+  <section class="card" id="noServer" hidden>
+    <h1 style="font-size:20px">아직 준비 중이에요</h1>
+    <p class="mute">관리자가 서버를 연결하면 바로 쓸 수 있어요.</p>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="compare.js"></script>
+<script src="hyg.js"></script>
+<script src="log-board.js"></script>
+<script>
+(() => {
+  const W = window.Work;
+  const $ = (id) => document.getElementById(id);
+  const LS = { pin: 'work.pin', name: 'work.name', pw: 'work.pw', role: 'work.role' };
+  let writers = [], perms = {}, roles = {};
+
+  const pin = () => localStorage.getItem(LS.pin) || '';
+  // QR로 들어오면 '일반', 아이디로 로그인하면 그 사람(관리자·직책자)
+  const myPw = () => localStorage.getItem(LS.pw) || '';
+  const logged = () => !!myPw();
+  const me = () => (logged() ? localStorage.getItem(LS.name) || '' : '일반');
+  const myRole = () => (logged() ? localStorage.getItem(LS.role) || '' : 'staff');
+  const logout = () => { localStorage.removeItem(LS.name); localStorage.removeItem(LS.pw); localStorage.removeItem(LS.role); };
+  const LSW = 'work.writer'; // 일반 폰에서 마지막으로 고른 작성자
+  /* 등급별 권한 (관리자 화면 '등급별 권한' 표에서 정해요) */
+  const canDo = (f) => (perms[f] || []).indexOf(myRole()) >= 0;
+  const who = (f) => (perms[f] || []).map((r) => roles[r]).join('·');
+  /* 서버 요청: 이름·개인 비밀번호를 함께 보내고, 비밀번호가 틀리면 다시 물어봐요 */
+  async function api(p) {
+    const r = await W.api(Object.assign({ pin: pin(), name: logged() ? me() : '', pw: myPw() }, p));
+    if (r && (r.code === 'BADPW' || r.code === 'NONAME')) { logout(); askPw(r.error + ' 다시 로그인해 주세요.'); throw new Error(r.error); }
+    return r;
+  }
+
+  function show(which) {
+    ['pinCard', 'pwCard', 'formArea', 'cmpArea', 'ordArea', 'hygArea', 'noServer'].forEach((id) => { $(id).hidden = id !== which; });
+    $('whoBtn').hidden = which !== 'formArea';
+  }
+
+  /* 위생검사: 알림 카드 + 적는 화면 (hyg.js) */
+  const hyg = W.hygPhone({
+    api: (p) => api(p), toast: (t) => toast(t),
+    show: () => { show('hygArea'); $('whoBtn').hidden = false; },
+    back: () => openForm(), cardEl: $('hygCard'), areaEl: $('hygArea')
+  });
+
+  function toast(text) {
+    const t = $('toast'); t.textContent = text; t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2200);
+  }
+
+  /* 시작 */
+  async function start() {
+    if (!W.endpoint()) { show('noServer'); return; }
+    if (!pin()) { show('pinCard'); $('pinInput').focus(); return; }
+    try {
+      const r = await W.api({ action: 'worker.hello', pin: pin() });
+      if (!r.ok) {
+        if (r.code === 'BADPIN' || r.code === 'NOPIN') { localStorage.removeItem(LS.pin); show('pinCard'); $('pinMsg').textContent = r.code === 'BADPIN' ? '번호가 바뀌었어요. 새 번호를 넣어 주세요.' : r.error; $('pinMsg').className = 'msg err'; return; }
+        throw new Error(r.error);
+      }
+      writers = r.writers || []; perms = r.perms || {}; roles = r.roles || {};
+      if (logged()) { // 아이디로 들어온 폰: 아직 비밀번호가 맞는지, 등급이 바뀌지 않았는지 확인
+        const w = await W.api({ action: 'worker.whoami', pin: pin(), name: me(), pw: myPw() });
+        if (!w.ok) { logout(); askPw(w.error + ' 다시 로그인해 주세요.'); return; }
+        localStorage.setItem(LS.role, w.me.role); openForm(); return;
+      }
+      openForm(); // 로그인 안 한 폰은 바로 일반 화면
+    } catch (e) {
+      show('pinCard'); $('pinMsg').textContent = e.message; $('pinMsg').className = 'msg err';
+    }
+  }
+
+  $('pinInput').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+  $('pinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = $('pinInput').value;
+    const msg = $('pinMsg');
+    if (!/^\d{4}$/.test(v)) { msg.textContent = '숫자 4자리를 넣어 주세요.'; msg.className = 'msg err'; return; }
+    $('pinBtn').disabled = true; msg.textContent = '확인하는 중…'; msg.className = 'msg';
+    try {
+      const r = await W.api({ action: 'worker.hello', pin: v });
+      if (!r.ok) { msg.textContent = r.error; msg.className = 'msg err'; return; }
+      localStorage.setItem(LS.pin, v);
+      writers = r.writers || []; perms = r.perms || {}; roles = r.roles || {};
+      msg.textContent = '';
+      openForm();
+    } catch (err) { msg.textContent = err.message; msg.className = 'msg err'; }
+    finally { $('pinBtn').disabled = false; }
+  });
+
+  function askPw(note) {
+    show('pwCard'); $('pwInput').value = '';
+    $('pwMsg').textContent = note || ''; $('pwMsg').className = note ? 'msg err' : 'msg';
+    setTimeout(() => ($('idInput').value ? $('pwInput') : $('idInput')).focus(), 50);
+  }
+  $('pwBack').addEventListener('click', () => openForm());
+  $('pwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('idInput').value.trim(), v = $('pwInput').value, msg = $('pwMsg');
+    if (!id || !v) { msg.className = 'msg err'; msg.textContent = '아이디와 비밀번호를 넣어 주세요.'; return; }
+    $('pwBtn').disabled = true; msg.className = 'msg'; msg.textContent = '확인하는 중…';
+    try {
+      const r = await W.api({ action: 'worker.whoami', pin: pin(), loginId: id, pw: v });
+      if (!r.ok) { msg.className = 'msg err'; msg.textContent = r.error; return; }
+      localStorage.setItem(LS.name, r.me.name); localStorage.setItem(LS.pw, v); localStorage.setItem(LS.role, r.me.role);
+      msg.textContent = ''; openForm();
+    } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+    finally { $('pwBtn').disabled = false; }
+  });
+
+  $('whoBtn').addEventListener('click', () => {
+    if (dirty() && !confirm('적던 내용이 저장되지 않았어요. 그래도 넘어갈까요?')) return;
+    if (!logged()) { askPw(); return; } // 일반 → 관리자·직책자 로그인 화면
+    if (!confirm(me() + '님, 로그아웃하고 일반 화면으로 갈까요?')) return;
+    logout(); openForm();
+  });
+
+  /* 입력 화면 */
+  function openForm() {
+    show('formArea');
+    $('whoBtn').textContent = logged() ? me() + ' · ' + (roles[myRole()] || '') + ' ▾' : '일반 · 🔑 로그인';
+    // 일반 폰: 저장 버튼 위에서 작성자 고르기
+    $('leadCard').hidden = !canDo('paper') && !canDo('admin');
+    $('leadTitle').textContent = (roles[myRole()] || '') + ' 메뉴';
+    $('cmpBtn').hidden = !canDo('paper');
+    $('adminLink').hidden = !canDo('admin');
+    $('ordBtn').hidden = !canDo('order');
+    $('ordSub').textContent = myRole() === 'S' ? '직책자·일반에게' : '일반에게';
+    $('leadCard').hidden = $('leadCard').hidden && !canDo('order');
+    loadOrders();
+    if (canDo('hyg')) hyg.card(); else $('hygCard').hidden = true;
+    board.setWriters(logged() ? [] : writers);
+    board.start(board.date());
+  }
+
+  /* 한 달 표 + 줄 아래 입력 칸 (log-board.js — 관리자 화면과 같은 코드) */
+  const board = W.logBoard({
+    el: $('logBoard'), toast: (t) => toast(t),
+    canDo: (f) => canDo(f), who: (f) => who(f),
+    writer: () => localStorage.getItem(LSW) || '',
+    load: async (ym) => {
+      const r = await api({ action: 'worker.month', month: ym });
+      if (!r.ok) throw new Error(r.error);
+      const by = {}; (r.entries || []).forEach((e) => { by[e.date] = e; });
+      return { by, prevGas: r.prevGas || null, gasPrice: W.gasPrice(r.gasBill) };
+    },
+    get: async (d) => { const r = await api({ action: 'worker.get', date: d }); if (!r.ok) throw new Error(r.error); return r.entry; },
+    save: async (d, values, wr) => {
+      wr = logged() ? '' : (wr || '');
+      if (!logged()) localStorage.setItem(LSW, wr);
+      const r = await api({ action: 'worker.save', date: d, values, writer: wr });
+      if (!r.ok) throw new Error(r.error);
+      return r.entry;
+    }
+  });
+  const dirty = () => board.dirty();
+
+  /* 팀장: 한 달 종이 일지 대조 */
+  $('cmpBtn').addEventListener('click', () => {
+    if (dirty() && !confirm('적던 내용이 저장되지 않았어요. 대조 화면으로 갈까요?')) return;
+    const t = W.today().slice(0, 7);
+    const y = +t.slice(0, 4), m = +t.slice(5, 7);
+    const prev = m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0');
+    show('cmpArea'); $('whoBtn').hidden = false;
+    window.scrollTo({ top: 0 });
+    W.compare({
+      el: $('cmpArea'),
+      months: [prev, t],
+      month: Number(W.today().slice(8, 10)) <= 15 ? prev : t, // 월초엔 지난달, 월말엔 이번 달
+      read: (month, image) => api({ action: 'worker.monthRead', month, image }),
+      apply: (month, body) => api(Object.assign({ action: 'worker.monthApply', month }, body)),
+      onClose: () => openForm(),
+      onDone: () => toast('대조를 마쳤어요 ✓')
+    });
+  });
+
+  /* ---------- 업무 지시 ---------- */
+  let orders = { inbox: [], sent: [], targets: [] };
+  const short = (at) => (at || '').slice(5, 16).replace('-', '/');
+  const dueTxt = (o) => o.due ? '<span class="due' + (o.due < W.today() ? ' late' : '') + '">기한 ' + o.due.slice(5).replace('-', '/') + '</span>' : '';
+  async function loadOrders() {
+    try {
+      const r = await api({ action: 'worker.orders' });
+      if (!r.ok) throw new Error(r.error);
+      orders = r; renderOrders();
+    } catch (e) { /* 업무 지시는 못 불러와도 일지 입력은 그대로 */ }
+  }
+  function renderOrders() {
+    const mine = (o) => (o.marks || {})[me()] || {};
+    const open = orders.inbox.filter((o) => mine(o).s !== 'done');
+    const done = orders.inbox.filter((o) => mine(o).s === 'done');
+    $('inbox').hidden = !orders.inbox.length;
+    $('ibCount').textContent = open.length ? open.length + '건' : '';
+    $('ibList').innerHTML = open.length ? open.map((o) => '<li class="oitem' + (mine(o).s === 'ok' ? ' seen' : '') + '"><p class="otext">' + W.esc(o.text) + '</p>' +
+      '<p class="ometa">' + W.esc(o.from) + ' → ' + W.esc(o.toLabel) + ' · ' + short(o.at) + ' ' + dueTxt(o) + '</p>' +
+      '<div class="obtns"><button type="button" class="mini-btn" data-id="' + o.id + '" data-s="ok"' + (mine(o).s === 'ok' ? ' disabled' : '') + '>' + (mine(o).s === 'ok' ? '확인함 ✓' : '확인했어요') + '</button>' +
+      '<button type="button" class="mini-btn go" data-id="' + o.id + '" data-s="done">다 했어요</button></div></li>').join('') : '<li class="mute small" style="padding:6px 2px">새로 받은 업무가 없어요.</li>';
+    $('ibDone').hidden = !done.length;
+    $('ibDoneSum').textContent = '다 한 업무 ' + done.length + '건';
+    $('ibDoneList').innerHTML = done.map((o) => '<li class="oitem done"><p class="otext">' + W.esc(o.text) + '</p><p class="ometa">' + W.esc(o.from) + ' · ' + short(o.at) + ' · 완료 ' + short(mine(o).at) +
+      ' <button type="button" class="link-btn" data-id="' + o.id + '" data-s="">되돌리기</button></p></li>').join('');
+    document.querySelectorAll('#inbox [data-id]').forEach((b) => b.addEventListener('click', () => markOrder(b.dataset.id, b.dataset.s)));
+    // 보낸 지시
+    $('oTo').innerHTML = (orders.targets || []).map((t) => '<option value="' + W.esc(t.to) + '">' + W.esc(t.label) + '</option>').join('');
+    const st = { ok: '확인', done: '완료' };
+    $('sentList').innerHTML = orders.sent.length ? orders.sent.map((o) => {
+      const ms = o.members || [];
+      const nDone = ms.filter((n) => ((o.marks || {})[n] || {}).s === 'done').length;
+      return '<li class="oitem' + (ms.length && nDone === ms.length ? ' done' : '') + '"><p class="otext">' + W.esc(o.text) + '</p>' +
+        '<p class="ometa">→ ' + W.esc(o.toLabel) + ' · ' + short(o.at) + ' ' + dueTxt(o) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
+        '<p class="ochips">' + ms.map((n) => { const m = (o.marks || {})[n] || {}; return '<span class="ochip ' + (m.s || 'wait') + '">' + W.esc(n) + ' ' + (st[m.s] || '대기') + '</span>'; }).join('') + '</p>' +
+        '<button type="button" class="link-btn" data-del="' + o.id + '">지우기</button></li>';
+    }).join('') : '<li class="mute small" style="padding:6px 2px">아직 보낸 지시가 없어요.</li>';
+    $('sentList').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('이 지시를 지울까요? 받은 사람 화면에서도 사라져요.')) return;
+      try { const r = await api({ action: 'worker.orderDelete', id: b.dataset.del }); if (!r.ok) throw new Error(r.error); orders = r; renderOrders(); toast('지웠어요'); } catch (e) { alert(e.message); }
+    }));
+  }
+  async function markOrder(id, s) {
+    try {
+      const r = await api({ action: 'worker.orderMark', id, state: s });
+      if (!r.ok) throw new Error(r.error);
+      orders = r; renderOrders();
+      toast(s === 'done' ? '완료로 표시했어요 ✓' : s === 'ok' ? '확인했어요 ✓' : '되돌렸어요');
+    } catch (e) { alert(e.message); }
+  }
+  $('ordBtn').addEventListener('click', () => {
+    if (dirty() && !confirm('적던 내용이 저장되지 않았어요. 업무 지시 화면으로 갈까요?')) return;
+    show('ordArea'); $('whoBtn').hidden = false; window.scrollTo({ top: 0 });
+    $('oDue').min = W.today();
+    loadOrders();
+  });
+  $('ordBack').addEventListener('click', () => openForm());
+  $('oSend').addEventListener('click', async () => {
+    const to = $('oTo').value, text = $('oText').value.trim();
+    if (!to) { alert('받는 사람을 골라 주세요.'); return; }
+    if (!text) { alert('할 일을 적어 주세요.'); $('oText').focus(); return; }
+    const b = $('oSend'); b.disabled = true; b.textContent = '보내는 중…';
+    try {
+      const r = await api({ action: 'worker.orderSend', to, text, due: $('oDue').value });
+      if (!r.ok) throw new Error(r.error);
+      orders = r; renderOrders();
+      $('oText').value = ''; $('oDue').value = '';
+      toast('보냈어요 ✓');
+    } catch (e) { alert(e.message); }
+    finally { b.disabled = false; b.textContent = '보내기'; }
+  });
+
+  window.addEventListener('beforeunload', (e) => { if (!$('formArea').hidden && dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+  start();
+})();
+</script>
+</body>
+</html>
