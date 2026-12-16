@@ -74,7 +74,7 @@ h2 { font-size: 17px; }
 .field input:focus, .field textarea:focus { border-color: var(--blue); outline: none; }
 .field input.changed, .field textarea.changed { border-color: #f2b300; background: #fffdf2; }
 .field + .field, .grid2 + .field, .field + .grid2, .grid2 + .grid2 { margin-top: 12px; }
-.grid2 > .field { margin-top: 0; }
+.grid2 > .field, .grid3 > .field { margin-top: 0; }
 .field input::placeholder, .field textarea::placeholder { color: #b3bac8; font-weight: 500; }
 .field input:disabled { background: #eef0f4; color: #9aa1af; }
 .sep { height: 1px; background: var(--line); margin: 18px 0; }
@@ -268,10 +268,12 @@ table.mlog { min-width: 580px; width: 100%; border-collapse: separate; border-sp
 
 /* 누른 칸에 따라 입력창 나누기 */
 .editor[data-mode="dg"] .sec-ls, .editor[data-mode="dg"] .sec-etc,
-.editor[data-mode="ls"] .sec-dg, .editor[data-mode="ls"] .sec-etc { display: none; }
+.editor[data-mode="ls"] .sec-dg,
+.editor[data-mode="ls"] .sec-etc .sep, .editor[data-mode="ls"] .sec-etc .off { display: none; } /* 가스 칸: 가스·세제 + 요청사항까지 (12-16) */
+.editor[data-mode="ls"] .sec-etc { margin-top: 12px; }
 .editor:not([data-mode="all"]) .only-all { display: none; }
 .editor .more { display: none; width: 100%; margin-top: 12px; padding: 8px; border: 0; background: transparent; color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; }
-.editor[data-mode="dg"] .more, .editor[data-mode="ls"] .more { display: block; }
+.editor[data-mode="dg"] .more { display: block; } /* 가스 칸에선 '더 보기' 안 보여요 */
 .editor[data-mode="ls"] .sec-ls .lead-note { margin-top: 6px; }
 .mlog tbody tr:not(.red):not(.sel) td.dg { background: #fffbe3; } /* 다가감 칸 연한 노란 배경 */
 .mlog tbody tr.red td.dg { background: #f3f1e4; }
