@@ -32,13 +32,10 @@
     '<div class="ed-head"><b class="lb-edTitle"></b><span class="lb-edSub"></span></div>' +
     '<div class="state lb-state" role="status">불러오는 중…</div>' +
     '<div class="sec-dg">' +
-      '<div class="grid2">' +
+      '<div class="grid3">' +
         '<div class="field"><label>식판</label><input data-k="sikpan" inputmode="numeric" pattern="[0-9]*" placeholder="개수"></div>' +
+        '<div class="field"><label>국그릇</label><input data-k="gukCo" inputmode="numeric" pattern="[0-9]*" placeholder="개수"></div>' +
         '<div class="field"><label>바트</label><input data-k="bat" inputmode="numeric" pattern="[0-9]*" placeholder="개수"></div>' +
-      '</div>' +
-      '<div class="grid2">' +
-        '<div class="field"><label>국그릇 조식</label><input data-k="gukJo" inputmode="numeric" pattern="[0-9]*" placeholder="개수"></div>' +
-        '<div class="field"><label>국그릇 회사</label><input data-k="gukCo" inputmode="numeric" pattern="[0-9]*" placeholder="개수"></div>' +
       '</div>' +
     '</div>' +
     '<div class="sec-ls">' +
@@ -70,8 +67,8 @@
       '<p class="gas-total lb-gasTotal" hidden></p>' +
       '<details class="memo-box lb-memoBox" hidden><summary class="lb-memoSum"></summary><ul class="lb-memoList"></ul></details>' +
       '<div class="mwrap lb-wrap"><table class="mlog">' +
-        '<thead><tr><th rowspan="2">일자</th><th rowspan="2">요일</th><th class="y" colspan="4">다가감</th><th rowspan="2" class="ls">가스</th><th rowspan="2" class="ls">세제<br>재고</th><th rowspan="2" class="ls">작업자</th></tr>' +
-        '<tr class="sub"><th class="y">식판</th><th class="y">국그릇<br>조식</th><th class="y">국그릇<br>회사</th><th class="y">바트</th></tr></thead>' +
+        '<thead><tr><th rowspan="2">일자</th><th rowspan="2">요일</th><th class="y" colspan="3">다가감</th><th rowspan="2" class="ls">가스</th><th rowspan="2" class="ls">세제<br>재고</th><th rowspan="2" class="ls">작업자</th></tr>' +
+        '<tr class="sub"><th class="y">식판</th><th class="y">국그릇</th><th class="y">바트</th></tr></thead>' +
         '<tbody class="lb-rows"></tbody><tfoot class="lb-foot"></tfoot></table></div>' +
       '<div class="ev-panel lb-ev" hidden></div>' +
       '<div class="lb-hold" hidden><form class="editor lb-form" autocomplete="off" data-mode="all">' + FORM_HTML + '</form></div>';
@@ -119,7 +116,7 @@
       const row = tb.querySelector('tr[data-d="' + date + '"]');
       if (!row) { q('lb-hold').appendChild(FORM); return; }
       const er = document.createElement('tr'); er.className = 'edrow';
-      const td = document.createElement('td'); td.colSpan = 9;
+      const td = document.createElement('td'); td.colSpan = 8;
       FORM.style.width = q('lb-wrap').clientWidth + 'px'; // 표가 옆으로 밀려도 입력 칸은 화면 폭 그대로
       td.appendChild(FORM); er.appendChild(td);
       row.after(er);
@@ -186,8 +183,8 @@
     }
     f('lb-more').addEventListener('click', () => setMode('all'));
     const scrollToRow = (d) => { const row = tb.querySelector('tr[data-d="' + d + '"]'); if (row) setTimeout(() => window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' }), 50); };
-    function goDay(d) {
-      if (dirty() && !confirm('적던 내용이 저장되지 않았어요. 다른 날로 갈까요?')) return false;
+    async function goDay(d) {
+      if (dirty() && !(await W.ask('적던 내용이 저장되지 않았어요. 다른 날로 갈까요?', { yes: '그냥 가기' }))) return false;
       loadDay(d); scrollToRow(d);
       return true;
     }
@@ -204,7 +201,7 @@
       }
       if (tb.dataset.m !== month) { // 다른 달로 갈 때만 비우고, 저장 뒤 새로 그릴 땐 화면이 튀지 않게 그대로 둬요
         q('lb-hold').appendChild(FORM);
-        tb.innerHTML = '<tr><td colspan="9" class="mute">불러오는 중…</td></tr>'; q('lb-foot').innerHTML = '';
+        tb.innerHTML = '<tr><td colspan="8" class="mute">불러오는 중…</td></tr>'; q('lb-foot').innerHTML = '';
       }
       try {
         const r = await o.load(month);
@@ -228,34 +225,34 @@
         q('lb-memoBox').hidden = !memos.length;
         q('lb-memoSum').textContent = '💬 ' + m + '월 요청사항 ' + memos.length + '건';
         q('lb-memoList').innerHTML = memos.map((k) => '<li><button type="button" data-d="' + k + '"><b>' + k.slice(5).replace('-', '/') + '</b><span>' + W.esc(mine[k].memo) + '</span></button></li>').join('');
-        q('lb-memoList').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        q('lb-memoList').querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
           const d = b.dataset.d;
           if (tooOld(d)) { toast('31일 넘은 날은 ' + who('old') + '만 고칠 수 있어요'); return; }
-          if (d !== date && !goDay(d)) return;
+          if (d !== date && !(await goDay(d))) return;
           setMode('all'); if (d === date) scrollToRow(d);
         }));
         // 줄
         let html = '', missing = 0;
-        const sum = { sikpan: 0, gukJo: 0, gukCo: 0, bat: 0 };
+        const sum = { sikpan: 0, guk: 0, bat: 0 };
         for (let i = 1; i <= W.daysIn(y, m); i++) {
           const d = month + '-' + pad(i);
           if (d > t) break;
           const e = W.logEntry(mine[d]), red = W.isRed(d), miss = !e && !red; // 행사만 적힌 날은 빈칸
           if (miss) missing++;
-          if (e && !e.off) ['sikpan', 'gukJo', 'gukCo', 'bat'].forEach((k) => { sum[k] += W.num(e[k]); });
+          if (e && !e.off) { sum.sikpan += W.num(e.sikpan); sum.guk += W.num(e.gukJo) + W.num(e.gukCo); sum.bat += W.num(e.bat); }
           const can = !tooOld(d);
           const cls = [red ? 'red' : '', miss ? 'miss' : '', d === date ? 'sel' : '', d === t ? 'today' : '', can ? '' : 'old'].join(' ');
           const v = (k) => W.esc(e && !W.blank(e[k]) ? e[k] : '');
           const wh = '<td class="who">' + W.esc(e ? String(e.author || '').replace(' · 종이 대조', ' (종이)') : '') + '</td>';
-          const vals = e && e.off ? '<td colspan="4" class="mute dg">휴무</td><td class="ls"></td><td class="ls"></td>' + wh :
-            miss ? '<td colspan="4" class="blank dg">' + (can ? '빈칸 · 눌러서 적기' : '빈칸') + '</td><td class="ls"></td><td class="ls"></td><td class="who"></td>' :
-            '<td class="dg">' + W.esc(e && !W.blank(e.sikpan) ? Number(e.sikpan).toLocaleString('ko-KR') : '') + '</td><td class="dg">' + v('gukJo') + '</td><td class="dg">' + v('gukCo') + '</td><td class="dg">' + v('bat') + '</td>' +
+          const vals = e && e.off ? '<td colspan="3" class="mute dg">휴무</td><td class="ls"></td><td class="ls"></td>' + wh :
+            miss ? '<td colspan="3" class="blank dg">' + (can ? '빈칸 · 눌러서 적기' : '빈칸') + '</td><td class="ls"></td><td class="ls"></td><td class="who"></td>' :
+            '<td class="dg">' + W.esc(e && !W.blank(e.sikpan) ? Number(e.sikpan).toLocaleString('ko-KR') : '') + '</td><td class="dg">' + W.esc(W.guk(e)) + '</td><td class="dg">' + v('bat') + '</td>' +
             '<td class="ls gas">' + v('gas') + (e ? W.gasNote(uses[d], gasPrice) : '') + '</td><td class="ls">' + v('sejae') + '</td>' + wh;
           html += '<tr class="' + cls + '" data-d="' + d + '"><td class="dt">' + pad(i) + '일' + (e && String(e.memo || '').trim() ? '<i class="mm" title="요청사항 있음"></i>' : '') + '</td><td class="dt wd">' + W.weekday(d) + '</td>' + vals + '</tr>';
         }
-        tb.innerHTML = html || '<tr><td colspan="9" class="mute">아직 날짜가 없어요.</td></tr>';
+        tb.innerHTML = html || '<tr><td colspan="8" class="mute">아직 날짜가 없어요.</td></tr>';
         tb.dataset.m = month;
-        q('lb-foot').innerHTML = html ? '<tr class="lb-sum"><td colspan="2">합계</td><td>' + W.fmt(sum.sikpan) + '</td><td>' + W.fmt(sum.gukJo) + '</td><td>' + W.fmt(sum.gukCo) + '</td><td>' + W.fmt(sum.bat) + '</td><td colspan="3" class="ls">' +
+        q('lb-foot').innerHTML = html ? '<tr class="lb-sum"><td colspan="2">합계</td><td>' + W.fmt(sum.sikpan) + '</td><td>' + W.fmt(sum.guk) + '</td><td>' + W.fmt(sum.bat) + '</td><td colspan="3" class="ls">' +
           (missing > 0 ? '<span class="warn-t">빠진 평일 ' + missing + '일</span>' : '') + '</td></tr>' : '';
         placeEditor(); gasHint();
         if (o.history) f('lb-histList').innerHTML = o.history(date) || '<li class="mute">아직 기록이 없어요.</li>'; // 저장 뒤 고친 기록도 새로
@@ -263,7 +260,7 @@
           firstShow = false;
           if (o.scrollFirst !== false) { const row = tb.querySelector('tr[data-d="' + date + '"]'); if (row) { row.scrollIntoView({ block: 'start' }); window.scrollBy(0, -100); } }
         }
-        tb.querySelectorAll('tr[data-d]').forEach((tr) => tr.addEventListener('click', (ev) => {
+        tb.querySelectorAll('tr[data-d]').forEach((tr) => tr.addEventListener('click', async (ev) => {
           if (tr.classList.contains('old')) { toast('31일 넘은 날은 ' + who('old') + '만 고칠 수 있어요'); return; }
           // 누른 칸에 따라 입력창을 나눠요: 다가감 칸 → 식판~바트만, 가스·세제 칸 → 그 두 칸만, 그 밖 → 모든 칸
           // 칸 순서(cellIndex)로 보면 빈 날·휴무 날은 4칸이 하나로 합쳐져 있어 가스 칸을 눌러도 다가감으로 잘못 열려요 → 칸 이름(class)으로 봐요
@@ -271,11 +268,11 @@
           const offDay = tr.querySelector('td.mute') && tr.querySelector('td.mute').textContent === '휴무';
           const mode = offDay || !td ? 'all' : td.classList.contains('dg') ? 'dg' : td.classList.contains('ls') ? 'ls' : 'all';
           if (tr.dataset.d === date) { setMode(mode); return; }
-          if (!goDay(tr.dataset.d)) return;
+          if (!(await goDay(tr.dataset.d))) return;
           setMode(mode);
         }));
         if (o.onLoaded) o.onLoaded(month, by);
-      } catch (e) { q('lb-hold').appendChild(FORM); tb.innerHTML = '<tr><td colspan="9" class="mute">' + W.esc(e.message) + '</td></tr>'; }
+      } catch (e) { q('lb-hold').appendChild(FORM); tb.innerHTML = '<tr><td colspan="8" class="mute">' + W.esc(e.message) + '</td></tr>'; }
     }
     // 다른 폰·관리자 화면에서 고친 값도 보이게: 이 창을 다시 볼 때 표를 새로 받아요 (적던 내용이 있으면 그대로 둬요)
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy && !dirty() && tb.dataset.m && el.offsetParent) loadMonth(); });
@@ -306,7 +303,7 @@
     return {
       /** 처음 열기: 고르던 날 입력 칸 + 그 달 표 */
       start(d) { if (d) date = d; month = date.slice(0, 7); firstShow = true; delete tb.dataset.m; applyRole(); const p = loadMonth(); loadDay(date); return p; }, // 한 달 불러오기를 먼저 시작해요
-      open(d) { if (d.slice(0, 7) !== month) { month = d.slice(0, 7); date = d; loadDay(d); loadMonth(); return; } goDay(d); setMode('all'); },
+      open(d) { if (d.slice(0, 7) !== month) { month = d.slice(0, 7); date = d; loadDay(d); loadMonth(); return; } goDay(d).then((ok) => { if (ok) setMode('all'); }); },
       setMonth(ym) { month = ym; return loadMonth(); }, // 고르던 날이 다른 달이면 입력 칸은 숨었다가, 줄을 누르면 열려요
       reload: () => loadMonth(),
       applyRole, dirty, date: () => date, month: () => month, setWriters(ws) { o.writers = ws; applyRole(); },

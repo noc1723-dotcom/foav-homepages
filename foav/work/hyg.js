@@ -77,6 +77,7 @@
       const plan = W.hygPlan(+d.slice(0, 4), +d.slice(5, 7), plans[d.slice(0, 7)])[d] || {};
       const isNew = !row;
       if (isNew && d === W.today()) cur.time = nowHM();
+      if (isNew) { cur.thermo = '양호'; cur.look = '양호'; } // 새로 적는 날은 결과 기본값 '양호' (불량일 때만 눌러 바꿔요, 12-16)
       a.innerHTML = '<section class="card hyg-form">' +
         '<div class="mhead"><button class="arrow" id="hBack" type="button" aria-label="돌아가기">‹</button><h2>위생검사</h2><span style="width:38px"></span></div>' +
         '<div class="field" style="margin-top:8px"><label for="hDate">검사 날짜</label><input type="date" id="hDate" value="' + d + '" max="' + W.today() + '"></div>' +
@@ -97,7 +98,7 @@
           '<div class="grid2" style="margin-top:8px"><div class="field"><label for="hAtp">측정값 RLU</label><input id="hAtp" inputmode="decimal" placeholder="사진 올리면 자동" value="' + W.esc(cur.atp || '') + '"></div><div class="field"><label>결과</label>' + seg('atpRes', cur.atpRes) + '</div></div></details>' +
         '<div class="hyg-block"><h3>④ 외관 검사 <small>찌그러짐·뒤틀림 2곳 이상 불량</small></h3>' +
           '<p class="lab">결과</p>' + seg('look', cur.look) +
-          '<details style="margin-top:8px"><summary class="small mute">외관 사진도 올리기 (선택)</summary>' + tiles('look') + '</details></div>' +
+          '</div>' + // 외관 사진 올리기 줄은 뺐어요 (12-16 대표님) — 예전에 올린 외관 사진은 그대로 남아요
         '<button class="btn" id="hSave" type="button" style="margin-top:14px">저장하기</button>' +
         '<p class="msg" id="hMsg" role="status"></p>' +
         (row ? '<p class="small mute" style="margin:6px 0 0;text-align:center">검사자 ' + W.esc(row.by || '') + ' · 마지막 저장 ' + W.esc(row.at || '') + '</p>' : '') +
@@ -126,7 +127,7 @@
         const k = inp.dataset.add, files = [...inp.files]; inp.value = '';
         for (const f of files) await upload(k, f, uiRef);
       }));
-      $('hBack').addEventListener('click', () => { if (busy && !confirm('사진이 아직 올라가는 중이에요. 그래도 나갈까요?')) return; o.back(); });
+      $('hBack').addEventListener('click', async () => { if (busy && !(await W.ask('사진이 아직 올라가는 중이에요. 그래도 나갈까요?', { yes: '나가기' }))) return; o.back(); });
       $('hDate').addEventListener('change', () => { const v = $('hDate').value; if (v && v <= W.today()) open(v); });
       const wx = async (quiet) => {
         $('hWxMsg').textContent = '받는 중…';
@@ -170,8 +171,8 @@
       const box = o.areaEl.querySelector('[data-tiles="' + k + '"]');
       if (!box) return;
       box.innerHTML = cur.photos[k].map((id, i) => '<div class="ph-tile"><img alt="' + KIND[k].short + ' 사진 ' + (i + 1) + '" data-id="' + W.esc(id) + '" src="' + (pics[id] || '') + '"><button type="button" data-del="' + i + '" aria-label="사진 빼기">✕</button></div>').join('');
-      box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
-        if (!confirm('이 사진을 뺄까요?')) return;
+      box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+        if (!(await W.ask('이 사진을 뺄까요?', { yes: '빼기', danger: true }))) return;
         cur.photos[k].splice(+b.dataset.del, 1); drawTiles(k);
       }));
       box.querySelectorAll('img').forEach(async (img) => { // 저장돼 있던 사진은 서버에서 받아 보여요

@@ -10,8 +10,8 @@
  */
 (() => {
   const W = window.Work;
-  const KEYS = ['sikpan', 'gukJo', 'gukCo', 'bat', 'gas', 'sejae'];
-  const NAME = { sikpan: '식판', gukJo: '국그릇 조식', gukCo: '국그릇 회사', bat: '바트', gas: '가스', sejae: '세제 재고', off: '휴무' };
+  const KEYS = ['sikpan', 'gukCo', 'bat', 'gas', 'sejae']; // 국그릇은 한 칸(gukCo) — 12-16
+  const NAME = { sikpan: '식판', gukJo: '국그릇(예전 조식)', gukCo: '국그릇', bat: '바트', gas: '가스', sejae: '세제 재고', off: '휴무' };
   const pad = (n) => String(n).padStart(2, '0');
   const norm = (v) => {
     if (W.blank(v)) return '';
@@ -282,7 +282,7 @@
     async function apply() {
       if (busy) return;
       const { changes, n } = picked();
-      if (n && !confirm(n + '곳을 종이 숫자로 바꿀까요?')) return;
+      if (n && !(await W.ask(n + '곳을 종이 숫자로 바꿀까요?', { yes: '바꾸기' }))) return;
       const b = q('[data-apply]');
       busy = true; b.disabled = true; b.textContent = '저장하는 중…';
       try {

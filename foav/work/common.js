@@ -52,11 +52,29 @@
   W.fmt = (n) => Number(n || 0).toLocaleString('ko-KR');
   W.blank = (v) => v === '' || v == null;
 
+  /**
+   * 화면 안 확인 창 — confirm()/prompt() 는 앱 안 브라우저 등에서 저절로 '취소'되는 일이 있어 이걸 써요 (12-16)
+   * W.ask('지울까요?') → true/false,  W.ask('…', { yes: '지우기', danger: true })
+   * W.ask('…', { choices: [{ label: '바꾸기', value: 1 }, { label: '지우기', value: 2 }] }) → 고른 value (닫으면 null)
+   */
+  W.ask = (msg, o = {}) => new Promise((done) => {
+    const d = document.createElement('dialog'); d.className = 'ask-dlg';
+    const btns = o.choices || [{ label: o.no || '취소', value: false, ghost: true }, { label: o.yes || '확인', value: true, danger: o.danger }];
+    d.innerHTML = '<p class="ask-msg"></p><div class="ask-btns">' + btns.map((b, i) => '<button type="button" class="btn' + (b.ghost ? ' ghost' : '') + (b.danger ? ' danger' : '') + '" data-i="' + i + '">' + W.esc(b.label) + '</button>').join('') + '</div>';
+    d.querySelector('.ask-msg').textContent = msg;
+    let val = o.choices ? null : false;
+    d.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { val = btns[+b.dataset.i].value; d.close(); }));
+    d.addEventListener('close', () => { d.remove(); done(val); });
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // 바깥 누르면 취소
+    document.body.appendChild(d); d.showModal();
+    const last = d.querySelector('.ask-btns button:last-child'); if (last) last.focus();
+  });
+
   /* 칸 이름 */
   W.FIELDS = [
     { k: 'sikpan', label: '식판', num: true },
-    { k: 'gukJo', label: '국그릇 (조식)', num: true },
-    { k: 'gukCo', label: '국그릇 (회사)', num: true },
+    { k: 'gukJo', label: '국그릇 (예전 조식 칸)', num: true }, // 12-16 국그릇 한 칸으로 합침 — 예전 기록 표시용
+    { k: 'gukCo', label: '국그릇', num: true },
     { k: 'bat', label: '바트', num: true },
     { k: 'gas', label: '가스' },
     { k: 'sejae', label: '세제 재고' },
@@ -113,7 +131,7 @@
       box.querySelectorAll('.ev-ed').forEach((b) => b.addEventListener('click', () => { const tr = b.closest('tr'); editing = { d: tr.dataset.d, i: +tr.dataset.i }; draw(); }));
       box.querySelectorAll('.ev-del').forEach((b) => b.addEventListener('click', async () => {
         const tr = b.closest('tr'), d = tr.dataset.d, i = +tr.dataset.i, x = W.evList(by[d])[i];
-        if (!confirm(d.slice(5).replace('-', '/') + ' ‘' + x.n + ' ' + x.s + '’ 행사를 뺄까요?')) return;
+        if (!(await W.ask(d.slice(5).replace('-', '/') + ' ‘' + x.n + ' ' + x.s + '’ 행사를 뺄까요?', { yes: '빼기', danger: true }))) return;
         const list = W.evList(by[d]).filter((_, k) => k !== i);
         await put(d, list, b);
       }));
@@ -169,12 +187,10 @@
     return '<small class="gas-note">' + W.won(use * price) + '</small>';
   };
 
-  /** 국그릇 칸: 엑셀처럼 '조식/회사' 한 칸으로 */
+  /** 국그릇: 12-16부터 한 칸(서버 칸 gukCo). 예전 조식 칸(gukJo)에 숫자가 있으면 더해서 보여요 */
   W.guk = (e) => {
-    if (!e) return '';
-    const a = W.blank(e.gukJo) ? '' : e.gukJo, b = W.blank(e.gukCo) ? '' : e.gukCo;
-    if (a === '' && b === '') return '';
-    return (a === '' ? '-' : a) + '/' + (b === '' ? '-' : b);
+    if (!e || (W.blank(e.gukJo) && W.blank(e.gukCo))) return '';
+    return String(W.num(e.gukJo) + W.num(e.gukCo));
   };
 
   /* ───── 위생검사 (품질 관리 일지) ─────
@@ -189,9 +205,9 @@
   ];
   /** ATP 검사 사진 3장 (9·10월 일지 순서). 3번째 결과값 사진만 AI가 숫자를 읽어요 */
   W.ATP_SHOTS = [
-    { t: '식판 검사', d: '면봉으로 식판을 닦는 모습' },
-    { t: '검사 장면 전체', d: '식판·검사기·시계가 다 보이게' },
-    { t: '결과값', d: '식판·시계·검사기 결과 숫자가 보이게' }
+    { t: '식판 검사', d: '면봉으로 식판을\n닦는 모습' }, // \n: 카드 세 장 글줄을 똑같이 맞춰요
+    { t: '검사 장면 전체', d: '식판·시계·검사기\n모두 보이게' },
+    { t: '결과값', d: '식판·시계·검사기\n(결과값)\n모두 보이게' }
   ];
   W.weekStart = (s) => { const d = W.parse(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return W.ymd(d); }; // 그 주 월요일
   W.hygPlan = (y, m, custom) => {

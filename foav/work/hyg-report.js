@@ -68,7 +68,7 @@
       const nm = (data.signers || {})[imgSlot];
       if (!nm) { alert('먼저 이름을 넣어 주세요.'); return; }
       if ((data.signImgs || {})[nm]) {
-        const c = prompt(nm + '님 서명 그림이 있어요. 바꾸려면 1, 지우려면 2 를 넣어 주세요.', '1');
+        const c = await W.ask(nm + '님 서명 그림이 이미 있어요.', { choices: [{ label: '닫기', value: null, ghost: true }, { label: '지우기', value: '2', danger: true }, { label: '새로 바꾸기', value: '1' }] });
         if (c === '2') { const r = await o.call({ action: 'admin.hygSignImg', name: nm, remove: true }); if (r.ok) { data.signImgs = r.signImgs; render(); } return; }
         if (c !== '1') return;
       }
@@ -88,8 +88,8 @@
     el.querySelectorAll('[data-sign]').forEach((b) => b.addEventListener('click', async () => {
       const slot = b.dataset.sign, done = data && data.sign && data.sign[slot];
       const label = slot === 'boss' ? '대표이사' : '팀장', nm = (data.signers || {})[slot] || '';
-      if (done && !confirm(label + ' 결재(' + done.name + ')를 취소할까요?')) return;
-      if (!done && !confirm(Y + '년 ' + M + '월 품질 관리 일지에 ' + label + ' ' + nm + ' 결재를 넣을까요?')) return;
+      if (done && !(await W.ask(label + ' 결재(' + done.name + ')를 취소할까요?', { yes: '결재 취소', danger: true }))) return;
+      if (!done && !(await W.ask(Y + '년 ' + M + '월 품질 관리 일지에 ' + label + ' ' + nm + ' 결재를 넣을까요?', { yes: '결재하기' }))) return;
       const r = await o.call({ action: 'admin.hygSign', month: Y + '-' + pad(M), slot, clear: !!done });
       if (!r.ok) { alert(r.error); return; }
       data.sign = r.sign; render();
@@ -159,7 +159,7 @@
         box.querySelector('[data-atp]').addEventListener('change', (e) => { atp = e.target.value; draw(); });
         box.querySelector('[data-pclose]').addEventListener('click', () => { box.hidden = true; });
         box.querySelector('[data-psave]').addEventListener('click', () => send({ week: week.filter(Boolean), atp }));
-        box.querySelector('[data-preset]').addEventListener('click', () => { if (confirm(M + '월 검사일을 기본(매주 수요일 + 셋째 수요일 ATP)으로 되돌릴까요?')) send({ reset: true }); });
+        box.querySelector('[data-preset]').addEventListener('click', async () => { if (await W.ask(M + '월 검사일을 기본(매주 수요일 + 셋째 수요일 ATP)으로 되돌릴까요?')) send({ reset: true }); });
       };
       const send = async (body) => {
         const r = await o.call(Object.assign({ action: 'admin.hygPlan', month: mk }, body));

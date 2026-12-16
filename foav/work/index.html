@@ -8,7 +8,7 @@
 <title>작업일지 입력 · 포아브 협업</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css">
+<link rel="stylesheet" href="work.css?v=1216b">
 </head>
 <body>
 <header class="bar">
@@ -88,11 +88,11 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js"></script>
-<script src="common.js"></script>
-<script src="compare.js"></script>
-<script src="hyg.js"></script>
-<script src="log-board.js"></script>
+<script src="config.js?v=1216b"></script>
+<script src="common.js?v=1216b"></script>
+<script src="compare.js?v=1216b"></script>
+<script src="hyg.js?v=1216b"></script>
+<script src="log-board.js?v=1216b"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -195,10 +195,10 @@
     finally { $('pwBtn').disabled = false; }
   });
 
-  $('whoBtn').addEventListener('click', () => {
-    if (dirty() && !confirm('적던 내용이 저장되지 않았어요. 그래도 넘어갈까요?')) return;
+  $('whoBtn').addEventListener('click', async () => {
+    if (dirty() && !(await W.ask('적던 내용이 저장되지 않았어요. 그래도 넘어갈까요?', { yes: '넘어가기' }))) return;
     if (!logged()) { askPw(); return; } // 일반 → 관리자·직책자 로그인 화면
-    if (!confirm(me() + '님, 로그아웃하고 일반 화면으로 갈까요?')) return;
+    if (!(await W.ask(me() + '님, 로그아웃하고 일반 화면으로 갈까요?', { yes: '로그아웃' }))) return;
     logout(); openForm();
   });
 
@@ -243,8 +243,8 @@
   const dirty = () => board.dirty();
 
   /* 팀장: 한 달 종이 일지 대조 */
-  $('cmpBtn').addEventListener('click', () => {
-    if (dirty() && !confirm('적던 내용이 저장되지 않았어요. 대조 화면으로 갈까요?')) return;
+  $('cmpBtn').addEventListener('click', async () => {
+    if (dirty() && !(await W.ask('적던 내용이 저장되지 않았어요. 대조 화면으로 갈까요?', { yes: '그냥 가기' }))) return;
     const t = W.today().slice(0, 7);
     const y = +t.slice(0, 4), m = +t.slice(5, 7);
     const prev = m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0');
@@ -299,7 +299,7 @@
         '<button type="button" class="link-btn" data-del="' + o.id + '">지우기</button></li>';
     }).join('') : '<li class="mute small" style="padding:6px 2px">아직 보낸 지시가 없어요.</li>';
     $('sentList').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
-      if (!confirm('이 지시를 지울까요? 받은 사람 화면에서도 사라져요.')) return;
+      if (!(await W.ask('이 지시를 지울까요? 받은 사람 화면에서도 사라져요.', { yes: '지우기', danger: true }))) return;
       try { const r = await api({ action: 'worker.orderDelete', id: b.dataset.del }); if (!r.ok) throw new Error(r.error); orders = r; renderOrders(); toast('지웠어요'); } catch (e) { alert(e.message); }
     }));
   }
@@ -311,8 +311,8 @@
       toast(s === 'done' ? '완료로 표시했어요 ✓' : s === 'ok' ? '확인했어요 ✓' : '되돌렸어요');
     } catch (e) { alert(e.message); }
   }
-  $('ordBtn').addEventListener('click', () => {
-    if (dirty() && !confirm('적던 내용이 저장되지 않았어요. 업무 지시 화면으로 갈까요?')) return;
+  $('ordBtn').addEventListener('click', async () => {
+    if (dirty() && !(await W.ask('적던 내용이 저장되지 않았어요. 업무 지시 화면으로 갈까요?', { yes: '그냥 가기' }))) return;
     show('ordArea'); $('whoBtn').hidden = false; window.scrollTo({ top: 0 });
     $('oDue').min = W.today();
     loadOrders();
