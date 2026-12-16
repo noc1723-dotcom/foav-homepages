@@ -236,15 +236,15 @@
         const sum = { sikpan: 0, guk: 0, bat: 0 };
         for (let i = 1; i <= W.daysIn(y, m); i++) {
           const d = month + '-' + pad(i);
-          if (d > t) break;
-          const e = W.logEntry(mine[d]), red = W.isRed(d), miss = !e && !red; // 행사만 적힌 날은 빈칸
+          const fut = d > t; // 아직 안 온 날: 날짜만 흐리게 보여 주고 누를 수 없어요 (12-16)
+          const e = fut ? null : W.logEntry(mine[d]), red = W.isRed(d), miss = !fut && !e && !red; // 행사만 적힌 날은 빈칸
           if (miss) missing++;
           if (e && !e.off) { sum.sikpan += W.num(e.sikpan); sum.guk += W.num(e.gukJo) + W.num(e.gukCo); sum.bat += W.num(e.bat); }
           const can = !tooOld(d);
-          const cls = [red ? 'red' : '', miss ? 'miss' : '', d === date ? 'sel' : '', d === t ? 'today' : '', can ? '' : 'old'].join(' ');
+          const cls = [red ? 'red' : '', miss ? 'miss' : '', d === date ? 'sel' : '', d === t ? 'today' : '', can ? '' : 'old', fut ? 'fut' : ''].join(' ');
           const v = (k) => W.esc(e && !W.blank(e[k]) ? e[k] : '');
           const wh = '<td class="who">' + W.esc(e ? String(e.author || '').replace(' · 종이 대조', ' (종이)') : '') + '</td>';
-          const vals = e && e.off ? '<td colspan="3" class="mute dg">휴무</td><td class="ls"></td><td class="ls"></td>' + wh :
+          const vals = fut ? '<td colspan="3" class="dg"></td><td class="ls"></td><td class="ls"></td><td class="who"></td>' : e && e.off ? '<td colspan="3" class="mute dg">휴무</td><td class="ls"></td><td class="ls"></td>' + wh :
             miss ? '<td colspan="3" class="blank dg">' + (can ? '빈칸 · 눌러서 적기' : '빈칸') + '</td><td class="ls"></td><td class="ls"></td><td class="who"></td>' :
             '<td class="dg">' + W.esc(e && !W.blank(e.sikpan) ? Number(e.sikpan).toLocaleString('ko-KR') : '') + '</td><td class="dg">' + W.esc(W.guk(e)) + '</td><td class="dg">' + v('bat') + '</td>' +
             '<td class="ls gas">' + v('gas') + (e ? W.gasNote(uses[d], gasPrice) : '') + '</td><td class="ls">' + v('sejae') + '</td>' + wh;
@@ -261,6 +261,7 @@
           if (o.scrollFirst !== false) { const row = tb.querySelector('tr[data-d="' + date + '"]'); if (row) { row.scrollIntoView({ block: 'start' }); window.scrollBy(0, -100); } }
         }
         tb.querySelectorAll('tr[data-d]').forEach((tr) => tr.addEventListener('click', async (ev) => {
+          if (tr.classList.contains('fut')) { toast('아직 안 온 날이에요'); return; }
           if (tr.classList.contains('old')) { toast('31일 넘은 날은 ' + who('old') + '만 고칠 수 있어요'); return; }
           // 누른 칸에 따라 입력창을 나눠요: 다가감 칸 → 식판~바트만, 가스·세제 칸 → 그 두 칸만, 그 밖 → 모든 칸
           // 칸 순서(cellIndex)로 보면 빈 날·휴무 날은 4칸이 하나로 합쳐져 있어 가스 칸을 눌러도 다가감으로 잘못 열려요 → 칸 이름(class)으로 봐요

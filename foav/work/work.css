@@ -751,3 +751,6 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 .ash-t { white-space: nowrap; letter-spacing: -.5px; font-size: clamp(11px, 3.3vw, 13px); }
 .ash-t b { flex: none; margin-right: 1px; }
 @media (max-width: 400px) { .atp-shots { gap: 6px; } .atp-shot { padding: 5px; } }
+/* 아직 안 온 날 (12-16) */
+.mlog tr.fut td { color: #b5bccb; cursor: default; }
+.mlog tr.fut td.dg { background: transparent !important; }
