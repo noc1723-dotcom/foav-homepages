@@ -33,12 +33,13 @@
           '<label class="hr-to">제출처 <input type="text" maxlength="40" placeholder="비우면 ‘고객사 귀중’"></label>' +
           '<span class="hr-gap"></span>' +
         '</div>' +
-        '<div class="hr-row hr-signers">' +
-          '<b class="small">결재란</b>' +
-          [['insp', '검사자'], ['lead', '팀장'], ['boss', '대표이사']].map(([k, l]) => '<span class="hr-sg" data-slot="' + k + '"><label>' + l + ' <input type="text" maxlength="20" data-signer="' + k + '"></label>' +
+        // 작성자(검사자) 한 줄, 결재란(팀장·대표이사) 한 줄 (12-16 대표님)
+        [['작성자', [['insp', '검사자']]], ['결재란', [['lead', '팀장'], ['boss', '대표이사']]]].map(([h, slots]) =>
+          '<div class="hr-row hr-signers"><b class="small hr-sh">' + h + '</b>' +
+          slots.map(([k, l]) => '<span class="hr-sg" data-slot="' + k + '"><label>' + l + ' <input type="text" maxlength="20" data-signer="' + k + '"></label>' +
             '<button class="mini" type="button" data-img="' + k + '">서명</button>' + (k === 'insp' ? '' : '<button class="mini sg-btn" type="button" data-sign="' + k + '">결재</button>') + '</span>').join('') +
-          '<input type="file" accept="image/*" hidden data-imgfile>' +
-        '</div>' +
+          '</div>').join('') +
+        '<input type="file" accept="image/*" hidden data-imgfile>' +
         '<div class="hr-plan"></div><div class="hr-plan-edit" hidden></div>' +
       '</div>' +
       '<div class="hr-doc"></div>';

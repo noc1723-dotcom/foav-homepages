@@ -757,3 +757,4 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 /* 휴무로 적은 날: 날짜·요일 주황 글씨 (12-16, 공휴일 빨강과 구분) */
 .mlog tr.offday td.dt { color: #e8710a; font-weight: 700; }
 .ws-sheet tr.offday td:first-child, .ws-sheet tr.offday td:nth-child(2) { color: #e8710a; }
+.hr-signers .hr-sh { min-width: 3.4em; }
