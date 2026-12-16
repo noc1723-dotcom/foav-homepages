@@ -7,7 +7,7 @@
 <title>작업일지 관리 · 포아브 협업</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1217d">
+<link rel="stylesheet" href="work.css?v=1217k">
 </head>
 <body class="admin">
 <header class="bar">
@@ -115,7 +115,7 @@
       </div>
       <div class="card qrbox">
         <h2>작업자 접속 QR</h2>
-        <img src="qr.png" alt="작업일지 입력 화면 QR 코드" id="qrImg">
+        <img src="qr.png" alt="작업일지 QR 코드" id="qrImg">
         <p class="small"><a id="workerLink" href="./">작업자 입력 화면 열기</a></p>
         <p class="small mute">인쇄용 큰 QR은 <a href="qr-print.png" download>여기서 받기</a></p>
       </div>
@@ -126,12 +126,12 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1217d"></script>
-<script src="common.js?v=1217d"></script>
-<script src="compare.js?v=1217d"></script>
-<script src="hyg.js?v=1217d"></script>
-<script src="hyg-report.js?v=1217d"></script>
-<script src="log-board.js?v=1217d"></script>
+<script src="config.js?v=1217k"></script>
+<script src="common.js?v=1217k"></script>
+<script src="compare.js?v=1217k"></script>
+<script src="hyg.js?v=1217k"></script>
+<script src="hyg-report.js?v=1217k"></script>
+<script src="log-board.js?v=1217k"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -159,7 +159,8 @@
     const meN = settings.me || {};
     document.querySelector('.brand small').textContent = '포아브 협업 · ' + (meN.boss ? '관리자' : meN.name);
     board.setLabel((meN.boss ? '관리자' : meN.name) + '(으)로 저장');
-    $('loginCard').hidden = true; $('cats').hidden = false; $('setBtn').hidden = false;
+    // 반장·부관리자(12-17): 작업일지·위생검사일지·양식지는 보이고, 설정은 관리자만. 종이 대조·가스 비용은 권한표대로
+    $('loginCard').hidden = true; $('cats').hidden = false; $('setBtn').hidden = !meN.canSet && meN.canSet !== undefined;
     switchCat('log');
   }
   $('loginForm').addEventListener('submit', async (e) => {
@@ -175,7 +176,7 @@
   if (cred && W.endpoint()) login(cred, !!localStorage.getItem(KEY)).catch(() => {});
 
   /* 위생검사 월간 보고서 */
-  const hygR = W.hygReport({ el: $('hygReport'), call, who: () => { const m = settings.me || {}; return m.boss ? '관리자' : m.name; }, onInspect: (d) => hygF.open(d) });
+  const hygR = W.hygReport({ el: $('hygReport'), call, who: () => { const m = settings.me || {}; return m.boss ? '관리자' : m.name; }, onInspect: (d) => hygF.open(d), people: () => settings.people || [] });
   // 관리자 화면에서 바로 검사 적기 (폰과 같은 화면, 관리자 권한으로 저장)
   const hygF = W.hygPhone({
     api: (p) => call(Object.assign({}, p, { action: String(p.action).replace(/^worker\./, 'admin.') })),
@@ -243,7 +244,7 @@
       prevGas = null;
       Object.keys(entries).sort().forEach((k) => { if (k < start && !W.blank(entries[k].gas)) prevGas = { date: k, gas: entries[k].gas }; });
       renderCheck();
-      return { by: entries, prevGas, gasPrice: W.gasPrice(settings.gasBill) };
+      return { by: entries, prevGas, gasPrice: hasPerm('cost') ? W.gasPrice(settings.gasBill) : 0 };
     }
   }
   function loadMonth() {
@@ -253,11 +254,15 @@
   }
   const openDay = (d) => board.open(d);
 
+  const hasPerm = (k) => { const ps = (settings.me || {}).perms; return !ps || ps.indexOf(k) >= 0; };
   function renderCheck() {
     const el = $('checkLine'), ym = Y + '-' + pad(M), t = W.today().slice(0, 7);
+    const paper = hasPerm('paper'); $('cmpOpen').hidden = !paper; el.hidden = !paper;
     const mine = checks.filter((c) => c.month === ym);
     const c = mine[mine.length - 1];
     renderCheckHist(mine);
+    { const hd = $('chkHistSum') && $('chkHistSum').closest('details'); if (hd && !paper) hd.hidden = true; }
+    if (!paper) return;
     // 종이 대조 버튼에도 했는지 안 했는지 표시
     const cb = $('cmpOpen');
     cb.classList.toggle('cmp-done', !!c); cb.classList.toggle('cmp-need', !c && ym <= t);

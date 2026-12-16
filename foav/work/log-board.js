@@ -237,13 +237,13 @@
           setMode('all'); if (d === date) scrollToRow(d);
         }));
         // 줄
-        let html = '', missing = 0;
+        let html = '', workDays = 0; // 총 작업일: 숫자가 적힌 날 (휴무 빼고) — 12-17 대표님
         const sum = { sikpan: 0, guk: 0, bat: 0 };
         for (let i = 1; i <= W.daysIn(y, m); i++) {
           const d = month + '-' + pad(i);
           const fut = d > t; // 아직 안 온 날: 날짜만 흐리게 보여 주고 누를 수 없어요 (12-16)
           const e = fut ? null : W.logEntry(mine[d]), red = W.isRed(d), miss = !fut && !e && !red; // 행사만 적힌 날은 빈칸
-          if (miss) missing++;
+          if (e && !e.off) workDays++;
           if (e && !e.off) { sum.sikpan += W.num(e.sikpan); sum.guk += W.num(e.gukJo) + W.num(e.gukCo); sum.bat += W.num(e.bat); }
           const can = !tooOld(d);
           const cls = [red ? 'red' : '', miss ? 'miss' : '', d === date ? 'sel' : '', d === t ? 'today' : '', can ? '' : 'old', fut ? 'fut' : '', e && e.off ? 'offday' : ''].join(' ');
@@ -258,7 +258,7 @@
         tb.innerHTML = html || '<tr><td colspan="8" class="mute">아직 날짜가 없어요.</td></tr>';
         tb.dataset.m = month;
         q('lb-foot').innerHTML = html ? '<tr class="lb-sum"><td colspan="2">합계</td><td>' + W.fmt(sum.sikpan) + '</td><td>' + W.fmt(sum.guk) + '</td><td>' + W.fmt(sum.bat) + '</td><td colspan="3" class="ls">' +
-          (missing > 0 ? '<span class="warn-t">빠진 평일 ' + missing + '일</span>' : '') + '</td></tr>' : '';
+          '<b class="work-days">총 작업일 ' + workDays + '일</b></td></tr>' : '';
         placeEditor(); gasHint();
         if (o.history) f('lb-histList').innerHTML = o.history(date) || '<li class="mute">아직 기록이 없어요.</li>'; // 저장 뒤 고친 기록도 새로
         if (firstShow) { // 처음 열면 오늘(또는 고르던 날) 입력 칸이 바로 보이게

@@ -15,10 +15,10 @@
   const res = (v) => (v === '불량' ? '<b class="bad">불량</b>' : v === '양호' ? '양호' : '');
 
   W.hygReport = (o) => {
-    const el = o.el, pics = {};
+    const el = o.el, pics = {}; // 사진 원본 (받는 중이면 Promise)
     let Y, M, data = null;
     const opt = { cover: true, photos: true }; // 인쇄·PDF에 넣을 것 (처음처럼 다 나와요)
-    let full = false; // 화면엔 일지 한 장만 (빠르게, 12-17 대표님). 인쇄할 때만 표지·사진까지 그려요
+    // 화면도 PDF와 똑같이 표지·일지·사진을 다 보여 줘요 (12-17 대표님). 사진은 화면에 가까워질 때 작게 불러와 빠르게
 
     el.innerHTML =
       '<div class="card hr-tools">' +
@@ -26,7 +26,7 @@
           '<button class="arrow" type="button" data-mv="-1" aria-label="지난달">‹</button><h2 class="hr-month"></h2><button class="arrow" type="button" data-mv="1" aria-label="다음 달">›</button>' +
           '<span class="hr-gap"></span>' +
           '<button class="btn hr-go" type="button">🧪 검사 적기</button>' + // 12-16 대표님: 달 → 검사 적기 → PDF 순서
-          '<button class="btn hr-print" type="button">🖨 인쇄 / PDF로 저장</button>' +
+          '<button class="btn hr-print" type="button">⬇ PDF 저장</button>' +
         '</div>' +
         '<div class="hr-row hr-opts"><b class="small">인쇄·PDF에 같이</b>' +
           '<label><input type="checkbox" data-opt="cover" checked> 표지 리포트</label>' +
@@ -37,8 +37,11 @@
         // 작성자(검사자) 한 줄, 결재란(팀장·대표이사) 한 줄 (12-16 대표님)
         [['작성자', [['insp', '검사자']]], ['결재란', [['lead', '팀장'], ['boss', '대표이사']]]].map(([h, slots]) =>
           '<div class="hr-row hr-signers"><b class="small hr-sh">' + h + '</b>' +
-          slots.map(([k, l]) => '<span class="hr-sg" data-slot="' + k + '"><label>' + l + ' <input type="text" maxlength="20" data-signer="' + k + '"></label>' +
-            '<button class="mini" type="button" data-img="' + k + '">서명</button>' + (k === 'insp' ? '' : '<button class="mini sg-btn" type="button" data-sign="' + k + '">결재</button>') + '</span>').join('') +
+          slots.map(([k, l]) => k === 'insp'
+            // 검사자 (12-17 대표님): 반장 명단에서 골라 '확인'
+            ? '<span class="hr-sg" data-slot="insp"><label>' + l + ' <select data-insp></select></label><button class="mini" type="button" data-insp-ok>확인</button></span>'
+            : '<span class="hr-sg" data-slot="' + k + '"><label>' + l + ' <input type="text" maxlength="20" data-signer="' + k + '"></label>' +
+            '<button class="mini" type="button" data-img="' + k + '">서명</button><button class="mini sg-btn" type="button" data-sign="' + k + '">결재</button></span>').join('') +
           '</div>').join('') +
         '<input type="file" accept="image/*" hidden data-imgfile>' +
         '<div class="hr-plan"></div><div class="hr-plan-edit" hidden></div>' +
@@ -51,13 +54,24 @@
       if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
       load(y, m);
     }));
-    el.querySelectorAll('[data-opt]').forEach((c) => c.addEventListener('change', () => { opt[c.dataset.opt] = c.checked; })); // 인쇄에 넣을지만 정해요
+    el.querySelectorAll('[data-opt]').forEach((c) => c.addEventListener('change', () => { opt[c.dataset.opt] = c.checked; render(); }));
     // 제출처는 저장하지 않아요: 이 화면에서만 쓰고, 나갔다 오면 늘 빈칸 → '고객사 귀중' (12-16 대표님)
     q('.hr-to input').addEventListener('input', (e) => {
       if (!data) return;
       data.to = e.target.value.trim();
       const t = el.querySelector('.cv-to'); if (t) t.textContent = (data.to || '고객사') + ' 귀중'; // 글자 칠 때마다 표 전체를 다시 그리지 않게
     });
+    // 검사자: 반장 등급 이름을 고르고 '확인'을 눌러야 바뀌어요
+    q('[data-insp-ok]').addEventListener('click', async () => {
+      const v = q('[data-insp]').value;
+      if (!v) { alert('검사자 이름을 골라 주세요.'); return; }
+      const b = q('[data-insp-ok]'); b.disabled = true;
+      const r = await o.call({ action: 'admin.hygSigners', insp: v });
+      b.disabled = false;
+      if (!r.ok) { alert(r.error); return; }
+      data.signers = r.signers; data.signImgs = r.signImgs; render();
+    });
+    q('[data-insp]').addEventListener('change', () => { const b = q('[data-insp-ok]'); const cur = (data && data.signers || {}).insp || ''; b.textContent = q('[data-insp]').value === cur && cur ? '확인 ✓' : '확인'; b.classList.toggle('on', q('[data-insp]').value === cur && !!cur); });
     el.querySelectorAll('[data-signer]').forEach((inp) => inp.addEventListener('change', async () => {
       const r = await o.call({ action: 'admin.hygSigners', [inp.dataset.signer]: inp.value.trim() });
       if (!r.ok) { alert(r.error); return; }
@@ -111,24 +125,62 @@
       const ok = !!(data && data.sign && data.sign[k]), nm = (((data && data.signers) || {})[k] || '').trim();
       return '<span class="' + (ok ? 'ok' : 'no') + '">' + W.esc((l + ' ' + nm).trim()) + ' ' + (ok ? '결재 ✓' : '미결재') + '</span>';
     }).join(' · ');
-    const printLabel = () => (signedAll() ? '🖨 PDF 저장 / 인쇄' : '🔒 PDF 저장 / 인쇄') + '<small class="pb-st">' + signState() + '</small>';
+    const printLabel = () => (signedAll() ? '⬇ PDF 저장' : '🔒 PDF 저장') + '<small class="pb-st">' + signState() + '</small>';
+    /* PDF 저장 (12-17 대표님: 인쇄 창 없이 파일로 바로 받기). 표지(세로)·일지(가로)·사진(세로)을 쪽마다 방향 맞춰 A4로 */
+    let pdfTools = null;
+    const loadJs = (src) => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error('PDF 도구를 못 불러왔어요. 인터넷을 확인해 주세요.')); document.head.appendChild(sc); });
+    function pdfLibs() {
+      if (!pdfTools) pdfTools = Promise.all([
+        window.html2canvas ? 0 : loadJs('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'),
+        window.jspdf ? 0 : loadJs('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js')
+      ]).catch((e) => { pdfTools = null; throw e; });
+      return pdfTools;
+    }
+    async function savePdf(name) {
+      await pdfLibs();
+      const sheets = [...q('.hr-doc').querySelectorAll('.sheet')];
+      let doc = null;
+      for (const sh of sheets) {
+        sh.style.zoom = '';
+        const land = sh.classList.contains('land'), pw = land ? 297 : 210, ph = land ? 210 : 297;
+        const cv = await window.html2canvas(sh, { scale: 2, backgroundColor: '#ffffff', useCORS: true, scrollX: 0, scrollY: -window.scrollY, windowWidth: document.documentElement.scrollWidth });
+        const pxPerMm = cv.width / pw, pageH = Math.round(ph * pxPerMm), k = cv.width / sh.offsetWidth;
+        // 사진·표 줄이 가운데서 잘리지 않게, 자를 자리를 그것들 사이로 옮겨요
+        const top0 = sh.getBoundingClientRect().top;
+        const boxes = [...sh.querySelectorAll('img, figure, tr, .ph-h')].map((x) => { const r = x.getBoundingClientRect(); return [(r.top - top0) * k, (r.bottom - top0) * k]; });
+        const cutAt = (y) => {
+          const room = y ? pageH - Math.round(10 * pxPerMm) : pageH; // 이어지는 쪽은 위 1cm 띄운 만큼 덜 담아요
+          let c = y + room;
+          if (c >= cv.height) return cv.height;
+          for (let n = 0; n < 50; n++) { const hit = boxes.find(([t, bt]) => t < c - 1 && bt > c + 1 && t > y + 8); if (!hit) break; c = hit[0] - 6; }
+          return c > y + room * 0.3 ? c : y + room;
+        };
+        for (let y = 0; y < cv.height - 4;) { // 사진 쪽이 A4보다 길면 여러 장으로 나눠요
+          const cut = cutAt(y), h = cut - y, part = document.createElement('canvas');
+          part.width = cv.width; part.height = h;
+          const g = part.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, part.width, h); g.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+          const orient = land ? 'landscape' : 'portrait';
+          if (!doc) doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: orient });
+          else doc.addPage('a4', orient);
+          doc.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, y ? 10 : 0, pw, h / pxPerMm); // 이어지는 쪽은 위를 1cm 띄워요
+          y = cut;
+        }
+      }
+      doc.save(name + '.pdf');
+    }
     q('.hr-print').addEventListener('click', async () => {
       const b = q('.hr-print');
       if (!signedAll()) {
-        alert(unsigned().join(' · ') + ' 결재가 끝나야 인쇄하거나 PDF로 저장할 수 있어요.\n위 결재란에서 \'결재\'를 눌러 주세요.');
+        alert(unsigned().join(' · ') + ' 결재가 끝나야 PDF로 저장할 수 있어요.\n위 결재란에서 \'결재\'를 눌러 주세요.');
         return;
       }
       b.disabled = true; b.textContent = '사진 준비 중…';
-      full = true; render(); // 인쇄용: 표지·일지·사진 전부
-      await loadPics();
-      b.disabled = false; b.innerHTML = printLabel();
-      document.body.classList.add('print-hyg');
-      const t = document.title;
-      document.title = '품질관리일지_' + Y + '-' + pad(M) + (data.to ? '_' + data.to : '');
-      window.print();
-      document.title = t;
-      document.body.classList.remove('print-hyg');
-      full = false; render(); // 화면은 다시 일지 한 장
+      try {
+        await loadPics();
+        b.textContent = 'PDF 만드는 중…';
+        await savePdf('품질관리일지_' + Y + '-' + pad(M) + (data.to ? '_' + data.to : ''));
+      } catch (e) { alert(e.message || 'PDF를 만들지 못했어요.'); }
+      finally { b.disabled = false; b.innerHTML = printLabel(); fit(); }
     });
 
     async function load(y, m) {
@@ -181,7 +233,7 @@
       const atpPlan = Object.keys(plan).find((d) => plan[d].atp);
       const weekRows = rows.filter((r) => r.thermo || r.ph || r.phRes || r.look);
       const weeksDone = weekPlan.filter((d) => W.hygWeekDone(rows, d));
-      const phs = rows.filter((r) => r.phUnit !== 'ppm').map((r) => Number(r.ph)).filter((n) => !W.blank(n) && r0(n));
+      const phs = rows.filter((r) => r.phUnit !== 'ppm' && !W.blank(r.ph)).map((r) => Number(r.ph)).filter(r0); // 값 없는 날(양호만 적힌 날)은 빼요
       const ppms = rows.filter((r) => r.phUnit === 'ppm' && !W.blank(r.ph)).map((r) => Number(r.ph)).filter(r0);
       const atps = rows.filter((r) => !W.blank(r.atp));
       const bad = [];
@@ -212,7 +264,16 @@
       ['lead', 'boss'].forEach((k) => { const b = q('[data-sign="' + k + '"]'); b.textContent = sg[k] ? '결재됨 ✓' : '결재'; b.classList.toggle('on', !!sg[k]); });
       { const pb = q('.hr-print'); if (!pb.disabled) pb.innerHTML = printLabel(); pb.classList.toggle('locked', !signedAll());
         pb.title = signedAll() ? '' : unsigned().join(' · ') + ' 결재가 끝나야 인쇄할 수 있어요'; }
-      ['insp', 'lead', 'boss'].forEach((k) => {
+      { // 검사자 고르기: 반장 명단 (지금 검사자가 명단에 없으면 '선택하기')
+        const sel = q('[data-insp]'), chiefs = ((o.people && o.people()) || []).filter((p) => p.role === 'chief' && p.active !== false).map((p) => p.name);
+        if (document.activeElement !== sel) {
+          sel.innerHTML = '<option value="">선택하기</option>' + chiefs.map((n) => '<option value="' + E(n) + '">' + E(n) + '</option>').join('');
+          sel.value = chiefs.indexOf(sn.insp) >= 0 ? sn.insp : '';
+        }
+        const okB = q('[data-insp-ok]'), on = !!sn.insp && sel.value === sn.insp;
+        okB.textContent = on ? '확인 ✓' : '확인'; okB.classList.toggle('on', on);
+      }
+      ['lead', 'boss'].forEach((k) => {
         const inp = q('[data-signer="' + k + '"]'); if (document.activeElement !== inp) inp.value = sn[k] || '';
         const b = q('[data-img="' + k + '"]'); b.textContent = si[sn[k]] ? '서명 ✓' : '서명 올리기'; b.classList.toggle('on', !!si[sn[k]]);
       });
@@ -222,12 +283,12 @@
       q('[data-plan-edit]').addEventListener('click', () => planEditor(f));
       q('.hr-plan').querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => o.onInspect && o.onInspect(b.dataset.go)));
       const pages = [];
-      if (full && opt.cover) pages.push(cover(f));
+      if (opt.cover) pages.push(cover(f));
       pages.push(form(f));
-      if (full && opt.photos) pages.push(...photoPages(f));
+      if (opt.photos) pages.push(...photoPages(f));
       q('.hr-doc').innerHTML = pages.join('');
       fit();
-      loadPics();
+      lazyPics();
     }
     /* 화면이 좁으면 종이를 줄여서 보여 줘요 (인쇄는 실제 크기) */
     function fit() {
@@ -381,14 +442,45 @@
       return pages;
     }
 
+    /* 화면용: 사진이 화면 가까이 올 때만 받아서, 작게 줄여(긴 변 700px) 보여 줘요. PDF 저장 땐 loadPics 가 원본으로 바꿔요 */
+    const small = {};
+    let watcher = null;
+    async function getPic(id) {
+      if (pics[id] == null) {
+        pics[id] = o.call({ action: 'admin.hygPhoto', id }).then((r) => (r.ok ? 'data:' + r.type + ';base64,' + r.data : ''), () => '');
+      }
+      return pics[id];
+    }
+    function shrinkUrl(url) {
+      return new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => {
+          const k = Math.min(1, 700 / Math.max(im.width, im.height));
+          if (k >= 1) return ok(url);
+          const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.7));
+        };
+        im.onerror = () => ok(url); im.src = url;
+      });
+    }
+    function lazyPics() {
+      if (watcher) watcher.disconnect();
+      const imgs = [...q('.hr-doc').querySelectorAll('img[data-id]')];
+      const show = async (img) => {
+        const id = img.dataset.id;
+        if (!small[id]) { const u = await getPic(id); small[id] = u ? await shrinkUrl(u) : ''; }
+        if (small[id] && !img.dataset.full) img.src = small[id];
+      };
+      if (!('IntersectionObserver' in window)) { imgs.forEach(show); return; }
+      watcher = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { watcher.unobserve(e.target); show(e.target); } }), { rootMargin: '600px 0px' });
+      imgs.forEach((img) => watcher.observe(img));
+    }
     async function loadPics() {
       const imgs = [...q('.hr-doc').querySelectorAll('img[data-id]')];
       await Promise.all(imgs.map(async (img) => {
         const id = img.dataset.id;
-        if (!pics[id]) {
-          try { const r = await o.call({ action: 'admin.hygPhoto', id }); pics[id] = r.ok ? 'data:' + r.type + ';base64,' + r.data : ''; } catch (e) { pics[id] = ''; }
-        }
-        if (pics[id] && img.src !== pics[id]) { img.src = pics[id]; await img.decode().catch(() => {}); }
+        const u = await getPic(id);
+        if (u && img.src !== u) { img.dataset.full = '1'; img.src = u; await img.decode().catch(() => {}); }
       }));
     }
 

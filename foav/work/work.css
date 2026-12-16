@@ -536,9 +536,10 @@ details.hyg-block:not([open]) summary h3::after { content: '  ▾ 펼치기'; fo
 .hr-sg { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; }
 .hr-sg label { font-weight: 700; }
 .hr-sg input { width: 70px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 14px; }
+.hr-sg select { min-width: 96px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 14px; background: #fff; }
 .hr-sg .mini.on { background: #e3f6ec; border-color: #9fd8b9; color: #0b5e43; }
 .qf-sign tr.sg td { width: 22mm; height: 12mm; padding: 1px 3px; vertical-align: middle; }
-.qf-sign img.sig { display: block; margin: 0 auto; max-width: 21mm; max-height: 10.5mm; }
+.qf-sign img.sig { display: block; margin: 0 auto; max-width: 15mm; max-height: 6.5mm; /* 12-17 대표님: 서명 조금 작게 */ }
 /* 검사기준 칸: 표 높이에 맞춰 네 덩어리를 고르게 */
 .qf td.crit { padding: 0; }
 .qf td.crit .crit-in { display: flex; flex-direction: column; justify-content: space-between; padding: 2mm 2.5mm; box-sizing: border-box; font-size: 10.5px; line-height: 1.5; }
@@ -767,3 +768,4 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 .reload-btn:hover { background: rgba(255,255,255,.26); }
 @media (max-width: 420px) { .reload-btn span { display: none; } .reload-btn { font-size: 17px; padding: 5px 11px; } }
 .r-chief { color: #0f7b52 !important; } /* 반장 (12-17) */
+.lb-sum .work-days { color: var(--blue); font-weight: 800; }
