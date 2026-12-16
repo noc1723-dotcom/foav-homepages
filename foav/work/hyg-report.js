@@ -17,7 +17,8 @@
   W.hygReport = (o) => {
     const el = o.el, pics = {};
     let Y, M, data = null;
-    const opt = { cover: false, photos: false }; // 처음엔 입력값 표만 (빠르게). 표지·사진은 체크하면 나와요 (12-17 대표님)
+    const opt = { cover: true, photos: true }; // 인쇄·PDF에 넣을 것 (처음처럼 다 나와요)
+    let full = false; // 화면엔 일지 한 장만 (빠르게, 12-17 대표님). 인쇄할 때만 표지·사진까지 그려요
 
     el.innerHTML =
       '<div class="card hr-tools">' +
@@ -27,9 +28,9 @@
           '<button class="btn hr-go" type="button">🧪 검사 적기</button>' + // 12-16 대표님: 달 → 검사 적기 → PDF 순서
           '<button class="btn hr-print" type="button">🖨 인쇄 / PDF로 저장</button>' +
         '</div>' +
-        '<div class="hr-row hr-opts">' +
-          '<label><input type="checkbox" data-opt="cover"> 표지 리포트</label>' +
-          '<label><input type="checkbox" data-opt="photos"> 사진 첨부</label>' +
+        '<div class="hr-row hr-opts"><b class="small">인쇄·PDF에 같이</b>' +
+          '<label><input type="checkbox" data-opt="cover" checked> 표지 리포트</label>' +
+          '<label><input type="checkbox" data-opt="photos" checked> 사진 첨부</label>' +
           '<label class="hr-to">제출처 <input type="text" maxlength="40" placeholder="비우면 ‘고객사 귀중’"></label>' +
           '<span class="hr-gap"></span>' +
         '</div>' +
@@ -50,7 +51,7 @@
       if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
       load(y, m);
     }));
-    el.querySelectorAll('[data-opt]').forEach((c) => c.addEventListener('change', () => { opt[c.dataset.opt] = c.checked; render(); }));
+    el.querySelectorAll('[data-opt]').forEach((c) => c.addEventListener('change', () => { opt[c.dataset.opt] = c.checked; })); // 인쇄에 넣을지만 정해요
     // 제출처는 저장하지 않아요: 이 화면에서만 쓰고, 나갔다 오면 늘 빈칸 → '고객사 귀중' (12-16 대표님)
     q('.hr-to input').addEventListener('input', (e) => {
       if (!data) return;
@@ -118,6 +119,7 @@
         return;
       }
       b.disabled = true; b.textContent = '사진 준비 중…';
+      full = true; render(); // 인쇄용: 표지·일지·사진 전부
       await loadPics();
       b.disabled = false; b.innerHTML = printLabel();
       document.body.classList.add('print-hyg');
@@ -126,6 +128,7 @@
       window.print();
       document.title = t;
       document.body.classList.remove('print-hyg');
+      full = false; render(); // 화면은 다시 일지 한 장
     });
 
     async function load(y, m) {
@@ -219,9 +222,9 @@
       q('[data-plan-edit]').addEventListener('click', () => planEditor(f));
       q('.hr-plan').querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => o.onInspect && o.onInspect(b.dataset.go)));
       const pages = [];
-      if (opt.cover) pages.push(cover(f));
+      if (full && opt.cover) pages.push(cover(f));
       pages.push(form(f));
-      if (opt.photos) pages.push(...photoPages(f));
+      if (full && opt.photos) pages.push(...photoPages(f));
       q('.hr-doc').innerHTML = pages.join('');
       fit();
       loadPics();
