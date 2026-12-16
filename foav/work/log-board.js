@@ -180,6 +180,7 @@
 
     function setMode(m) {
       FORM.dataset.mode = m;
+      f('lb-more').textContent = m === 'ls' ? '식판·국그릇·바트·요청사항·휴무도 보기 ▾' : '가스·세제 재고·요청사항·휴무도 보기 ▾';
       const first = inp(m === 'ls' ? 'gas' : 'sikpan');
       if (m !== 'all' && first && !first.disabled) setTimeout(() => first.focus({ preventScroll: true }), 80);
     }
@@ -265,9 +266,10 @@
         tb.querySelectorAll('tr[data-d]').forEach((tr) => tr.addEventListener('click', (ev) => {
           if (tr.classList.contains('old')) { toast('31일 넘은 날은 ' + who('old') + '만 고칠 수 있어요'); return; }
           // 누른 칸에 따라 입력창을 나눠요: 다가감 칸 → 식판~바트만, 가스·세제 칸 → 그 두 칸만, 그 밖 → 모든 칸
-          const td = ev.target.closest('td'), i = td ? td.cellIndex : 0;
+          // 칸 순서(cellIndex)로 보면 빈 날·휴무 날은 4칸이 하나로 합쳐져 있어 가스 칸을 눌러도 다가감으로 잘못 열려요 → 칸 이름(class)으로 봐요
+          const td = ev.target.closest('td');
           const offDay = tr.querySelector('td.mute') && tr.querySelector('td.mute').textContent === '휴무';
-          const mode = offDay ? 'all' : (i >= 2 && i <= 5) ? 'dg' : (i === 6 || i === 7) ? 'ls' : 'all';
+          const mode = offDay || !td ? 'all' : td.classList.contains('dg') ? 'dg' : td.classList.contains('ls') ? 'ls' : 'all';
           if (tr.dataset.d === date) { setMode(mode); return; }
           if (!goDay(tr.dataset.d)) return;
           setMode(mode);

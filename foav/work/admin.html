@@ -371,10 +371,20 @@
       tr.querySelector('.pact').addEventListener('change', (e) => editPerson({ op: 'update', name: n, active: e.target.checked }));
       tr.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
         if (b.dataset.act === 'del') { if (confirm(n + '님을 명단에서 지울까요?\n그동안 적은 기록은 그대로 남아요.')) editPerson({ op: 'remove', name: n }); return; }
-        const v = prompt(n + '님 비밀번호 (4~30자)\n정한 뒤 아이디와 함께 본인에게 알려 주세요.');
-        if (v == null) return;
-        if (v.trim().length < 4) { alert('4자 이상으로 정해 주세요.'); return; }
-        editPerson({ op: 'update', name: n, pw: v.trim() });
+        // 팝업(prompt)은 막히는 브라우저가 있어 그 자리에 칸을 열어요
+        const cell = b.closest('td');
+        cell.innerHTML = '<div class="pw-set"><input type="text" maxlength="30" placeholder="4자 이상" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + W.esc(n) + ' 새 비밀번호">' +
+          '<button type="button" class="mini ok" data-pw-ok>저장</button><button type="button" class="mini" data-pw-no>취소</button></div>' +
+          '<small class="mute">정한 뒤 아이디와 함께 본인에게 알려 주세요.</small>';
+        const inp = cell.querySelector('input'); inp.focus();
+        const save = () => {
+          const v = inp.value.trim();
+          if (v.length < 4) { alert('4자 이상으로 정해 주세요.'); inp.focus(); return; }
+          editPerson({ op: 'update', name: n, pw: v });
+        };
+        cell.querySelector('[data-pw-ok]').addEventListener('click', save);
+        cell.querySelector('[data-pw-no]').addEventListener('click', () => renderSettings());
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } else if (e.key === 'Escape') renderSettings(); });
       }));
     });
     // 등급별 권한표
