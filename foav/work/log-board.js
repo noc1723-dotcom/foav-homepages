@@ -234,9 +234,25 @@
         // 이번 달 요청사항 모아보기
         const memos = Object.keys(mine).sort().filter((k) => String(mine[k].memo || '').trim());
         q('lb-memoBox').hidden = !memos.length;
-        q('lb-memoSum').textContent = '💬 ' + m + '월 요청사항 ' + memos.length + '건';
-        q('lb-memoList').innerHTML = memos.map((k) => '<li><button type="button" data-d="' + k + '"><b>' + k.slice(5).replace('-', '/') + '</b><span>' + W.esc(mine[k].memo) + '</span></button></li>').join('');
-        q('lb-memoList').querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
+        // 12-17 대표님: 반장·부관리자·관리자에겐 새 요청사항이 눈에 띄게 (확인 누르기 전까지 펼쳐진 채 '새 요청')
+        const SEEN = 'work.memoSeen', seen = (() => { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } })();
+        const sig = (k) => k + '|' + String(mine[k].memo).trim();
+        const fresh = o.memoAlert && o.memoAlert() ? memos.filter((k) => seen.indexOf(sig(k)) < 0) : [];
+        q('lb-memoSum').innerHTML = '💬 ' + m + '월 요청사항 ' + memos.length + '건' + (fresh.length ? ' <b class="memo-new">새 요청 ' + fresh.length + '</b>' : '');
+        q('lb-memoBox').classList.toggle('alert', !!fresh.length);
+        if (fresh.length) q('lb-memoBox').open = true;
+        q('lb-memoList').innerHTML = memos.map((k) => '<li' + (fresh.indexOf(k) >= 0 ? ' class="new"' : '') + '><button type="button" data-d="' + k + '"><b>' + k.slice(5).replace('-', '/') + '</b><span>' + W.esc(mine[k].memo) + '</span></button></li>').join('') +
+          (fresh.length ? '<li class="memo-ok-li"><button type="button" class="memo-ok">✓ 확인했어요</button></li>' : '');
+        const okB = q('lb-memoList').querySelector('.memo-ok');
+        if (okB) okB.addEventListener('click', () => {
+          const all = seen.concat(fresh.map(sig)).slice(-300);
+          localStorage.setItem(SEEN, JSON.stringify(all));
+          q('lb-memoBox').classList.remove('alert'); q('lb-memoBox').open = false;
+          q('lb-memoSum').textContent = '💬 ' + m + '월 요청사항 ' + memos.length + '건';
+          q('lb-memoList').querySelectorAll('li.new').forEach((li) => li.classList.remove('new'));
+          okB.closest('li').remove();
+        });
+        q('lb-memoList').querySelectorAll('button[data-d]').forEach((b) => b.addEventListener('click', async () => {
           const d = b.dataset.d;
           if (tooOld(d)) { toast('31일 넘은 날은 ' + who('old') + '만 고칠 수 있어요'); return; }
           if (d !== date && !(await goDay(d))) return;

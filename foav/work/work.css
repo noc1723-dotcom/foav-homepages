@@ -826,3 +826,12 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 @media (prefers-reduced-motion: reduce) { .w-busy-bar i, .w-spin { animation-duration: 2.5s; } }
 @media (max-width: 720px) { .hr-tools .hr-row:first-child { justify-content: center; } } /* 12-17: 폰에서 ‹ 2026년 12월 › 가운데 */
 .editor .lb-secLs[hidden], .editor .lb-memoF[hidden] { display: none !important; } /* 12-17: 권한 없는 칸 숨김 */
+/* 새 요청사항 (12-17): 반장·부관리자·관리자에게 눈에 띄게 */
+.memo-box.alert { border: 2px solid #f0a020; background: #fff8e6; }
+.memo-box.alert summary { color: #8a5200; }
+.memo-box .memo-new { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e8590c; color: #fff; font-size: 12px; animation: wPulse 1.6s ease-in-out infinite; }
+@keyframes wPulse { 50% { opacity: .55; } }
+.memo-box li.new button { background: #fff1cc; border-radius: 8px; font-weight: 700; }
+.memo-box li.memo-ok-li { border-top: 0; padding: 6px 4px 2px; }
+.memo-box .memo-ok { display: block; width: 100%; padding: 10px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.memo-box.alert summary::after { content: ''; }

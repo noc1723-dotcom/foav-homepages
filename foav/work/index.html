@@ -8,7 +8,7 @@
 <title>작업일지 · 포아브 협업</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1217s">
+<link rel="stylesheet" href="work.css?v=1217t">
 </head>
 <body>
 <header class="bar">
@@ -94,11 +94,11 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1217s"></script>
-<script src="common.js?v=1217s"></script>
-<script src="compare.js?v=1217s"></script>
-<script src="hyg.js?v=1217s"></script>
-<script src="log-board.js?v=1217s"></script>
+<script src="config.js?v=1217t"></script>
+<script src="common.js?v=1217t"></script>
+<script src="compare.js?v=1217t"></script>
+<script src="hyg.js?v=1217t"></script>
+<script src="log-board.js?v=1217t"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -233,6 +233,7 @@
   /* 한 달 표 + 줄 아래 입력 칸 (log-board.js — 관리자 화면과 같은 코드) */
   const board = W.logBoard({
     el: $('logBoard'), toast: (t) => toast(t),
+    memoAlert: () => logged() && canDo('admin'), // 반장·부관리자·관리자에게 새 요청사항 띄우기
     canDo: (f) => canDo(f), who: (f) => who(f),
     writer: () => localStorage.getItem(LSW) || '',
     load: async (ym) => {
