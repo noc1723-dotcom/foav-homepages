@@ -11,11 +11,12 @@
     let data = { inbox: [], sent: [], targets: [], me: '' };
     const QUICK = ['세제가 없어요', '화장지가 없어요', '핸드타올이 없어요', '핸드워시가 없어요', '수세미가 없어요', '고무장갑이 없어요'];
     const sendCard = (k, title, hint, ph) =>
-      '<section class="card op-send" data-k="' + k + '" hidden><h2 style="font-size:17px">' + title + ' <span class="mute small">' + hint + '</span></h2>' +
-        (k === 'req' ? '<div class="qk-chips">' + QUICK.map((t) => '<button type="button" class="qk" data-t="' + t + '">' + t + '</button>').join('') + '</div>' : '') +
+      '<section class="card op-send" data-k="' + k + '" hidden><h2 style="font-size:17px">' + title + ' <span class="mute small op-sub">' + hint + '</span></h2>' +
+        (k === 'req' ? '<p class="mute small" style="margin:8px 0 6px">무엇이 필요하세요? 눌러서 고르세요 (여러 개 가능)</p><div class="qk-chips">' + QUICK.map((t) => '<button type="button" class="qk" aria-pressed="false" data-t="' + t + '">' + t + '</button>').join('') +
+          '<button type="button" class="qk qk-etc" aria-pressed="false">✏️ 기타 (직접 입력)</button></div>' : '') +
         '<div class="field" style="margin-top:10px"><label>받는 사람 <span class="mute small">(여러 명 골라도 돼요)</span></label><div class="op-to"></div></div>' +
-        '<div class="field" style="margin-top:10px"><label>' + (k === 'req' ? '요청할 내용' : '할 일') + '</label><textarea class="op-text" maxlength="500" placeholder="' + ph + '"></textarea></div>' +
-        '<div class="field" style="margin-top:10px"><label>기간 <span class="mute small">(시작일 ~ 끝나는 날, 끝나는 날은 비워도 돼요)</span></label>' +
+        '<div class="field op-txField" style="margin-top:10px"' + (k === 'req' ? ' hidden' : '') + '><label>' + (k === 'req' ? '기타 내용' : '할 일') + '</label><textarea class="op-text" maxlength="500" placeholder="' + ph + '"></textarea></div>' +
+        '<div class="field" style="margin-top:10px"' + (k === 'req' ? ' hidden' : '') + '><label>기간 <span class="mute small">(시작일 ~ 끝나는 날, 끝나는 날은 비워도 돼요)</span></label>' +
           '<div class="op-period"><input type="date" class="op-start" aria-label="시작일"><span>~</span><input type="date" class="op-due" aria-label="끝나는 날"></div></div>' +
         '<button class="btn op-go" type="button" style="margin-top:14px">' + (k === 'req' ? '요청 보내기' : '지시 보내기') + '</button></section>';
     el.innerHTML =
@@ -112,7 +113,10 @@
       // 지시하기(아랫사람) · 요청하기(윗사람) — 받는 사람은 체크로 여러 명 (12-17)
       const canOrd = (o.canSend ? o.canSend() : true) && (data.targets || []).length;
       drawTo('ord', canOrd ? data.targets : []);
-      drawTo('req', (o.canRequest ? o.canRequest() : true) ? (data.upTargets || []) : []);
+      // 12-17 대표님: 요청하기 칸은 누구에게나 — 위에 사람이 없으면(맨 윗사람) 현장 사람들에게 요청
+      const up = data.upTargets || [], reqTo = up.length ? up : (data.targets || []);
+      drawTo('req', (o.canRequest ? o.canRequest() : true) ? reqTo : []);
+      const rs = box('req').querySelector('.op-sub'); if (rs) rs.textContent = up.length ? '(윗사람에게)' : '(현장에)';
       q('op-sentBox').hidden = !data.sent.length && box('ord').hidden && box('req').hidden;
       const st = { ok: '응답', done: '완료' };
       const sentW = data.sent.filter((x) => inWk(x, true)); // 보낸 쪽은 정한 기간 동안만 보이고 지나면 사라져요 (12-17)
@@ -169,15 +173,20 @@
       const sa = b.querySelector('.op-start'); sa.value = W.today();
       sa.addEventListener('change', () => { du.min = sa.value || W.today(); if (du.value && du.value < du.min) du.value = du.min; });
       du.min = W.today();
-      b.querySelectorAll('.qk').forEach((c) => c.addEventListener('click', () => { // 자주 쓰는 요청: 눌러서 내용에 넣기
-        const cur = tx.value.trim(); tx.value = cur ? cur + ', ' + c.dataset.t : c.dataset.t; tx.focus();
+      // 12-17 대표님: 자주 쓰는 요청은 눌러서 바로 고르기 (켜짐/꺼짐), 기타는 직접 입력 칸 열기
+      const chips = () => [...b.querySelectorAll('.qk[data-t].on')].map((c) => c.dataset.t);
+      b.querySelectorAll('.qk').forEach((c) => c.addEventListener('click', () => {
+        const on = !c.classList.contains('on'); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on);
+        if (c.classList.contains('qk-etc')) { b.querySelector('.op-txField').hidden = !on; if (on) tx.focus(); else tx.value = ''; }
+        if (k === 'req' && on && !picked(k).length) { const g = b.querySelector('.op-to input'); if (g) g.click(); } // 받는 사람은 맨 앞(바로 윗사람 전체)으로 미리
       }));
       go.addEventListener('click', async () => {
-        const tos = picked(k), text = tx.value.trim();
+        const tos = picked(k), text = chips().concat(tx.value.trim() ? [tx.value.trim()] : []).join(', ');
         if (!tos.length) { alert('받는 사람을 골라 주세요.'); return; }
-        if (!text) { alert((k === 'req' ? '요청할 내용' : '할 일') + '을 적어 주세요.'); tx.focus(); return; }
+        if (!text) { alert(k === 'req' ? '필요한 것을 골라 주세요.' : '할 일을 적어 주세요.'); if (k !== 'req') tx.focus(); return; }
         const lab = go.textContent; go.disabled = true; go.textContent = '보내는 중…';
-        if (await act('orderSend', { tos, text, start: sa.value, due: du.value, kind: k }, (k === 'req' ? '요청' : '지시') + '을 보냈어요 ✓ (' + tos.length + '곳)')) {
+        if (await act('orderSend', { tos, text, start: k === 'req' ? '' : sa.value, due: k === 'req' ? '' : du.value, kind: k }, (k === 'req' ? '요청' : '지시') + '을 보냈어요 ✓ (' + tos.length + '곳)')) {
+          b.querySelectorAll('.qk.on').forEach((c) => { c.classList.remove('on'); c.setAttribute('aria-pressed', false); }); if (k === 'req') b.querySelector('.op-txField').hidden = true;
           tx.value = ''; du.value = ''; sa.value = W.today(); b.querySelectorAll('.op-to input').forEach((i) => { i.checked = false; i.disabled = false; }); b.querySelectorAll('.to-pill').forEach((l) => l.classList.remove('inc'));
         }
         go.disabled = false; go.textContent = lab;
