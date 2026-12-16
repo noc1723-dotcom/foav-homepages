@@ -15,20 +15,43 @@
         (k === 'req' ? '<div class="qk-chips">' + QUICK.map((t) => '<button type="button" class="qk" data-t="' + t + '">' + t + '</button>').join('') + '</div>' : '') +
         '<div class="field" style="margin-top:10px"><label>받는 사람 <span class="mute small">(여러 명 골라도 돼요)</span></label><div class="op-to"></div></div>' +
         '<div class="field" style="margin-top:10px"><label>' + (k === 'req' ? '요청할 내용' : '할 일') + '</label><textarea class="op-text" maxlength="500" placeholder="' + ph + '"></textarea></div>' +
-        '<div class="field" style="margin-top:10px"><label>언제까지 <span class="mute small">(없으면 비워 두세요)</span></label><input type="date" class="op-due"></div>' +
+        '<div class="field" style="margin-top:10px"><label>기간 <span class="mute small">(시작일 ~ 끝나는 날, 끝나는 날은 비워도 돼요)</span></label>' +
+          '<div class="op-period"><input type="date" class="op-start" aria-label="시작일"><span>~</span><input type="date" class="op-due" aria-label="끝나는 날"></div></div>' +
         '<button class="btn op-go" type="button" style="margin-top:14px">' + (k === 'req' ? '요청 보내기' : '지시 보내기') + '</button></section>';
     el.innerHTML =
+      '<div class="op-week card"><button type="button" class="arrow op-wPrev" aria-label="지난주">‹</button>' +
+        '<div class="op-wMid"><b class="op-wTitle"></b><span class="op-wRange"></span></div>' +
+        '<button type="button" class="arrow op-wNext" aria-label="다음 주">›</button></div>' +
       '<section class="card op-inbox"><h2 class="ib-h">📌 받은 업무 <b class="op-count"></b></h2><ul class="olist op-ibList"></ul>' +
         '<details class="op-done" hidden><summary class="op-doneSum"></summary><ul class="olist op-doneList"></ul></details></section>' +
       '<section class="card op-memo" hidden><h2 class="ib-h">💬 작업일지 요청사항 <b class="op-memoCount"></b></h2><ul class="olist op-memoList"></ul></section>' +
       sendCard('ord', '📝 업무 지시하기', '(아랫사람에게)', '예: 내일 아침 바트 세척기 필터 청소해 주세요') +
       sendCard('req', '🙋 업무 요청하기', '(윗사람에게)', '예: 세제가 다 떨어졌어요. 2통 주문 부탁드려요') +
-      '<section class="card op-sentBox"><h2 style="font-size:17px">보낸 지시·요청 <span class="mute small">(지난 30일)</span></h2><ul class="olist op-sent"></ul></section>';
+      '<section class="card op-sentBox"><h2 style="font-size:17px">보낸 지시·요청 <span class="mute small">(이 주에 걸친 기간만)</span></h2><ul class="olist op-sent"></ul></section>';
     const box = (k) => el.querySelector('.op-send[data-k="' + k + '"]');
     const q = (c) => el.querySelector('.' + c);
     const short = (at) => (at || '').slice(5, 16).replace('-', '/');
-    const dueTxt = (x) => x.due ? '<span class="due' + (x.due < W.today() ? ' late' : '') + '">기한 ' + x.due.slice(5).replace('-', '/') + '</span>' : '';
+    const sd = (d) => (+d.slice(5, 7)) + '/' + (+d.slice(8, 10));
+    const dueTxt = (x) => { // 기간 12/17~12/19 · 기한 12/19 · 12/17부터 (12-17)
+      if (!x.due && !x.start) return '';
+      const t = x.start && x.due ? '기간 ' + sd(x.start) + '~' + sd(x.due) : x.due ? '기한 ' + sd(x.due) : sd(x.start) + '부터';
+      return '<span class="due' + (x.due && x.due < W.today() ? ' late' : '') + '">' + t + '</span>';
+    };
     const mark = (x) => (x.marks || {})[data.me] || {};
+    // 12-17 대표님: 달 대신 '이번 한 주' 단위로 보기 (오늘 날짜 + ‹ › 로 주 넘기기)
+    const T0 = W.today(), WK0 = W.weekStart(T0);
+    let wk = WK0;
+    const wkEnd = () => W.addDays(wk, 6);
+    const span = (x) => { const s0 = x.start || (x.at || '').slice(0, 10), e0 = x.due || s0; return [s0, e0 < s0 ? s0 : e0]; };
+    // 그 주에 걸친 일 + (이번 주에는) 지난주에 못 끝낸 일도 이어서
+    const inWk = (x, finished) => { const [a, b] = span(x); return (a <= wkEnd() && b >= wk) || (wk === WK0 && !finished && b < wk); };
+    function drawWeek() {
+      const lab = (d) => (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) + ' (' + W.weekday(d) + ')';
+      const diff = Math.round((W.parse(wk) - W.parse(WK0)) / 604800000);
+      q('op-wTitle').textContent = diff === 0 ? '이번 주 · 오늘 ' + lab(T0) : diff === -1 ? '지난주' : diff === 1 ? '다음 주' : diff < 0 ? (-diff) + '주 전' : diff + '주 뒤';
+      q('op-wRange').textContent = lab(wk) + ' ~ ' + lab(wkEnd());
+      q('op-wNext').disabled = diff >= 4; q('op-wPrev').disabled = diff <= -4;
+    }
     const tag = (x) => '<span class="okind ' + (x.kind === 'req' ? 'req' : 'ord') + '">' + (x.kind === 'req' ? '요청' : '지시') + '</span>';
     const unread = () => data.inbox.filter((x) => !mark(x).s).length;
     // 12-17 대표님: 작업일지에 적힌 요청사항(예: 세제 2통)도 여기 맨 위에, 확인 전엔 '새' 표시 + 책갈피 숫자
@@ -49,10 +72,11 @@
     const WD = '일월화수목금토';
     const dLabel = (d) => d === W.today() ? '오늘' : (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) + ' (' + WD[new Date(d + 'T00:00:00').getDay()] + ')';
     function renderMemos() {
-      const box = q('op-memo'); box.hidden = !memos.length;
-      const fr = freshMemos();
-      q('op-memoCount').innerHTML = memos.length + '건' + (fr.length ? ' <span class="ob-new">새 요청 ' + fr.length + '</span>' : '');
-      q('op-memoList').innerHTML = memos.map((x) => '<li class="oitem' + (fr.indexOf(x) >= 0 ? ' unread' : '') + '"><p class="otext">' + E(x.memo) + '</p>' +
+      const fr0 = freshMemos(), ms0 = memos.filter((x) => (x.date >= wk && x.date <= wkEnd()) || (wk === WK0 && fr0.indexOf(x) >= 0 && x.date < wk));
+      const box = q('op-memo'); box.hidden = !ms0.length;
+      const fr = fr0.filter((x) => ms0.indexOf(x) >= 0);
+      q('op-memoCount').innerHTML = ms0.length + '건' + (fr.length ? ' <span class="ob-new">새 요청 ' + fr.length + '</span>' : '');
+      q('op-memoList').innerHTML = ms0.map((x) => '<li class="oitem' + (fr.indexOf(x) >= 0 ? ' unread' : '') + '"><p class="otext">' + E(x.memo) + '</p>' +
         '<p class="ometa">' + dLabel(x.date) + ' 작업일지' + (x.author ? ' · ' + E(x.author) : '') + '</p></li>').join('') +
         (fr.length ? '<li style="padding-top:10px"><button type="button" class="mini-btn go op-memoOk">✓ 확인했어요</button></li>' : '');
       const ok = q('op-memoOk');
@@ -62,35 +86,45 @@
     function count() { if (o.onCount) o.onCount(unread() + freshMemos().length, data); }
 
     function render() {
-      const open = data.inbox.filter((x) => mark(x).s !== 'done'), done = data.inbox.filter((x) => mark(x).s === 'done');
-      const n = unread();
-      q('op-count').innerHTML = (open.length ? open.length + '건' : '') + (n ? ' <span class="ob-new">미확인 ' + n + '</span>' : '');
+      drawWeek();
+      // 12-17 대표님: [응답] [완료]는 불 꺼진 버튼 → 누르면 불이 켜져요 (다시 누르면 꺼짐). 다 한 일도 그 주 동안은 목록에 그대로
+      const list = data.inbox.filter((x) => inWk(x, mark(x).s === 'done'));
+      const n = unread(), nOpen = list.filter((x) => mark(x).s !== 'done').length;
+      q('op-count').innerHTML = (list.length ? nOpen + '/' + list.length + '건' : '') + (n ? ' <span class="ob-new">응답 전 ' + n + '</span>' : '');
       // 12-17 대표님: 위생검사를 빠뜨렸으면 받은 업무 맨 위에 안내 글
-      const nt = notice ? noticeHtml(notice) : '';
-      q('op-ibList').innerHTML = nt + (open.length ? open.map((x) => '<li class="oitem' + (mark(x).s === 'ok' ? ' seen' : ' unread') + '"><p class="otext">' + E(x.text) + '</p>' +
+      const nt = notice && wk === WK0 ? noticeHtml(notice) : '';
+      const lamp = (x, k, on, lab) => '<button type="button" class="lamp ' + k + (on ? ' on' : '') + '" data-id="' + x.id + '" data-k="' + k + '" aria-pressed="' + on + '"><i></i>' + lab + '</button>';
+      q('op-ibList').innerHTML = nt + (list.length ? list.map((x) => { const s0 = mark(x).s || '';
+        return '<li class="oitem' + (s0 === 'done' ? ' done' : s0 === 'ok' ? ' seen' : ' unread') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
         '<p class="ometa">' + E(x.from) + ' → ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x) + '</p>' +
-        '<div class="obtns"><button type="button" class="mini-btn" data-id="' + x.id + '" data-s="ok"' + (mark(x).s === 'ok' ? ' disabled' : '') + '>' + (mark(x).s === 'ok' ? '확인함 ✓' : '확인했어요') + '</button>' +
-        '<button type="button" class="mini-btn go" data-id="' + x.id + '" data-s="done">다 했어요</button></div></li>').join('') : (nt ? '' : '<li class="mute small" style="padding:6px 2px">새로 받은 업무가 없어요.</li>'));
+        '<div class="lamps">' + lamp(x, 'ok', !!s0, '응답') + lamp(x, 'done', s0 === 'done', '완료') +
+        (mark(x).at ? '<span class="lamp-at">' + short(mark(x).at) + '</span>' : '') + '</div></li>'; }).join('')
+        : (nt ? '' : '<li class="mute small" style="padding:6px 2px">' + (wk === WK0 ? '새로 받은 업무가 없어요.' : '이 주에 받은 업무가 없어요.') + '</li>'));
       const hg = q('op-ibList').querySelector('.op-hygGo'); if (hg && o.onHygGo) hg.addEventListener('click', o.onHygGo);
-      q('op-done').hidden = !done.length;
-      q('op-doneSum').textContent = '다 한 업무 ' + done.length + '건';
-      q('op-doneList').innerHTML = done.map((x) => '<li class="oitem done"><p class="otext">' + E(x.text) + '</p><p class="ometa">' + E(x.from) + ' · ' + short(x.at) + ' · 완료 ' + short(mark(x).at) +
-        ' <button type="button" class="link-btn" data-id="' + x.id + '" data-s="">되돌리기</button></p></li>').join('');
-      q('op-inbox').querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => act('orderMark', { id: b.dataset.id, state: b.dataset.s },
-        b.dataset.s === 'done' ? '완료로 표시했어요 ✓' : b.dataset.s === 'ok' ? '확인했어요 ✓' : '되돌렸어요')));
+      q('op-done').hidden = true;
+      q('op-ibList').querySelectorAll('.lamp[data-id]').forEach((b) => b.addEventListener('click', () => {
+        const x = data.inbox.find((y) => y.id === b.dataset.id), s0 = mark(x).s || '', on = b.classList.contains('on');
+        // 응답 켜기 → ok, 응답 끄기 → 없음 · 완료 켜기 → done, 완료 끄기 → ok
+        const next = b.dataset.k === 'ok' ? (on ? '' : (s0 || 'ok')) : (on ? 'ok' : 'done');
+        b.classList.toggle('on', !on); // 누르는 순간 불부터
+        act('orderMark', { id: x.id, state: next }, next === 'done' ? '완료 ✓' : next === 'ok' ? '응답 ✓' : '응답을 껐어요');
+      }));
       // 지시하기(아랫사람) · 요청하기(윗사람) — 받는 사람은 체크로 여러 명 (12-17)
       const canOrd = (o.canSend ? o.canSend() : true) && (data.targets || []).length;
       drawTo('ord', canOrd ? data.targets : []);
       drawTo('req', (o.canRequest ? o.canRequest() : true) ? (data.upTargets || []) : []);
       q('op-sentBox').hidden = !data.sent.length && box('ord').hidden && box('req').hidden;
-      const st = { ok: '확인', done: '완료' };
-      q('op-sent').innerHTML = data.sent.length ? data.sent.map((x) => {
+      const st = { ok: '응답', done: '완료' };
+      const sentW = data.sent.filter((x) => inWk(x, true)); // 보낸 쪽은 정한 기간 동안만 보이고 지나면 사라져요 (12-17)
+      q('op-sent').innerHTML = sentW.length ? sentW.map((x) => {
         const ms = x.members || [], nDone = ms.filter((nm) => ((x.marks || {})[nm] || {}).s === 'done').length;
         return '<li class="oitem' + (ms.length && nDone === ms.length ? ' done' : '') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
           '<p class="ometa">→ ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
-          '<p class="ochips">' + ms.map((nm) => { const m = (x.marks || {})[nm] || {}; return '<span class="ochip ' + (m.s || 'wait') + '">' + E(nm) + ' ' + (st[m.s] || '대기') + '</span>'; }).join('') + '</p>' +
+          '<div class="who-lamps">' + ms.map((nm) => { const m = (x.marks || {})[nm] || {};
+            return '<div class="wl"><b>' + E(nm) + '</b><span class="lamp ok' + (m.s ? ' on' : '') + '"><i></i>응답</span><span class="lamp done' + (m.s === 'done' ? ' on' : '') + '"><i></i>완료</span>' +
+              (m.at ? '<small>' + short(m.at) + '</small>' : '') + '</div>'; }).join('') + '</div>' + '</p>' +
           '<button type="button" class="link-btn" data-del="' + x.id + '">지우기</button></li>';
-      }).join('') : '<li class="mute small" style="padding:6px 2px">아직 보낸 요청이 없어요.</li>';
+      }).join('') : '<li class="mute small" style="padding:6px 2px">이 주에 보낸 지시·요청이 없어요.</li>';
       q('op-sent').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
         if (!(await W.ask('이 요청을 지울까요? 받은 사람 화면에서도 사라져요.', { yes: '지우기', danger: true }))) return;
         act('orderDelete', { id: b.dataset.del }, '지웠어요');
@@ -100,11 +134,19 @@
     function drawTo(k, list) {
       const b = box(k); b.hidden = !list.length; if (!list.length) return;
       const wrap = b.querySelector('.op-to'), was = picked(k);
-      let html = '', grp = '';
+      // 12-17 대표님: 한 줄에 한 역할 — [역할]  (전체) (이름) (이름) 작은 버튼
+      const rowsG = []; let cur = null;
       list.forEach((t) => {
-        const isG = t.to.indexOf('role:') === 0;
-        if (isG) grp = t.to;
-        html += '<label class="to-pick' + (isG ? ' grp' : '') + '"' + (!isG && grp ? ' data-grp="' + E(grp) + '"' : '') + '><input type="checkbox" value="' + E(t.to) + '"' + (was.indexOf(t.to) >= 0 ? ' checked' : '') + '> ' + E(t.label) + '</label>';
+        if (t.to.indexOf('role:') === 0) { cur = { g: t, ms: [] }; rowsG.push(cur); }
+        else if (cur) cur.ms.push(t); else rowsG.push({ g: null, ms: [t] });
+      });
+      const pill = (t, txt, grp) => '<label class="to-pill' + (grp ? '' : ' all') + '"' + (grp ? ' data-grp="' + E(grp) + '"' : '') + '><input type="checkbox" value="' + E(t.to) + '"' + (was.indexOf(t.to) >= 0 ? ' checked' : '') + '><span>' + E(txt) + '</span></label>';
+      let html = '';
+      rowsG.forEach((r) => {
+        const role = r.g ? r.g.label.replace(/ 전체.*$/, '').replace(/ \(.*$/, '') : '';
+        const allTxt = r.g ? (r.g.to === 'role:staff' ? '현장 전체' : '전체 ' + (r.ms.length || '') + '명').replace('전체 명', '전체') : '';
+        html += '<div class="to-row"><span class="to-role">' + E(role) + '</span><div class="to-pills">' +
+          (r.g ? pill(r.g, allTxt, '') : '') + r.ms.map((m) => pill(m, m.label.replace(/ \(.*\)$/, ''), r.g ? r.g.to : '')).join('') + '</div></div>';
       });
       wrap.innerHTML = html;
       const sync = () => wrap.querySelectorAll('[data-grp]').forEach((l) => { // 전체를 고르면 그 안의 개인은 자동 포함
@@ -124,6 +166,8 @@
     }
     ['ord', 'req'].forEach((k) => {
       const b = box(k), go = b.querySelector('.op-go'), tx = b.querySelector('.op-text'), du = b.querySelector('.op-due');
+      const sa = b.querySelector('.op-start'); sa.value = W.today();
+      sa.addEventListener('change', () => { du.min = sa.value || W.today(); if (du.value && du.value < du.min) du.value = du.min; });
       du.min = W.today();
       b.querySelectorAll('.qk').forEach((c) => c.addEventListener('click', () => { // 자주 쓰는 요청: 눌러서 내용에 넣기
         const cur = tx.value.trim(); tx.value = cur ? cur + ', ' + c.dataset.t : c.dataset.t; tx.focus();
@@ -133,12 +177,15 @@
         if (!tos.length) { alert('받는 사람을 골라 주세요.'); return; }
         if (!text) { alert((k === 'req' ? '요청할 내용' : '할 일') + '을 적어 주세요.'); tx.focus(); return; }
         const lab = go.textContent; go.disabled = true; go.textContent = '보내는 중…';
-        if (await act('orderSend', { tos, text, due: du.value, kind: k }, (k === 'req' ? '요청' : '지시') + '을 보냈어요 ✓ (' + tos.length + '곳)')) {
-          tx.value = ''; du.value = ''; b.querySelectorAll('.op-to input').forEach((i) => { i.checked = false; i.disabled = false; }); b.querySelectorAll('.to-pick').forEach((l) => l.classList.remove('inc'));
+        if (await act('orderSend', { tos, text, start: sa.value, due: du.value, kind: k }, (k === 'req' ? '요청' : '지시') + '을 보냈어요 ✓ (' + tos.length + '곳)')) {
+          tx.value = ''; du.value = ''; sa.value = W.today(); b.querySelectorAll('.op-to input').forEach((i) => { i.checked = false; i.disabled = false; }); b.querySelectorAll('.to-pill').forEach((l) => l.classList.remove('inc'));
         }
         go.disabled = false; go.textContent = lab;
       });
     });
+    q('op-wPrev').addEventListener('click', () => { wk = W.addDays(wk, -7); render(); renderMemos(); });
+    q('op-wNext').addEventListener('click', () => { wk = W.addDays(wk, 7); render(); renderMemos(); });
+    q('op-wTitle').addEventListener('click', () => { if (wk !== WK0) { wk = WK0; render(); renderMemos(); } });
     const api = {
       async load() {
         try { const r = await o.call('orders', {}); if (r.ok) { data = Object.assign(data, r); render(); } } catch (e) { /* 못 불러와도 다른 화면은 그대로 */ }

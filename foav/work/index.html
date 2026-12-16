@@ -8,7 +8,7 @@
 <title>작업일지 · 포아브 협업</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1218c">
+<link rel="stylesheet" href="work.css?v=1218j">
 </head>
 <body>
 <header class="bar">
@@ -58,7 +58,7 @@
     <section class="card hyg-card" id="hygCard" hidden></section>
     <section class="card lead-card" id="leadCard" hidden>
       <p class="small" style="margin:0 0 8px"><b id="leadTitle">메뉴</b></p>
-      <button class="btn photo-btn ai-btn" id="cmpBtn" type="button"><span class="ai-ic" aria-hidden="true">📷</span><span class="ai-tx"><b>작업일지 사진 찍어 대조</b><small>AI가 종이 일지를 읽고 입력값과 비교·분석해요</small></span><span class="ai-tag">AI</span></button>
+      <button class="btn photo-btn ai-btn" id="cmpBtn" type="button"><span class="ai-ic" aria-hidden="true">📷</span><span class="ai-tx"><span class="ai-when">📅 월말 · 한 달 숫자를 다 적은 뒤에</span><b>작업일지 사진 찍어 대조</b><small>AI가 종이 일지를 읽고 입력값과 비교·분석해요</small></span><span class="ai-tag">AI</span></button>
       <button class="btn order-btn" id="ordBtn" type="button" style="margin-top:8px">📝 업무 요청하기 <small id="ordSub"></small></button>
       <a class="btn ghost" id="adminLink" href="admin.html" style="margin-top:8px;display:block;text-align:center">🔧 관리자 화면 열기</a>
     </section>
@@ -86,12 +86,12 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1218c"></script>
-<script src="common.js?v=1218c"></script>
-<script src="compare.js?v=1218c"></script>
-<script src="hyg.js?v=1218c"></script>
-<script src="orders.js?v=1218c"></script>
-<script src="log-board.js?v=1218c"></script>
+<script src="config.js?v=1218j"></script>
+<script src="common.js?v=1218j"></script>
+<script src="compare.js?v=1218j"></script>
+<script src="hyg.js?v=1218j"></script>
+<script src="orders.js?v=1218j"></script>
+<script src="log-board.js?v=1218j"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -212,7 +212,7 @@
     // 일반 폰: 저장 버튼 위에서 작성자 고르기
     $('leadCard').hidden = !canDo('paper') && !canDo('admin');
     $('leadTitle').textContent = (roles[myRole()] || '') + ' 메뉴';
-    $('cmpBtn').hidden = !canDo('paper');
+    $('cmpBtn').hidden = !(logged() && ['S', 'lead', 'chief'].indexOf(myRole()) >= 0 && canDo('paper')); // 반장급 이상만 (12-17)
     $('adminLink').hidden = !canDo('admin');
     // 12-17: 책갈피는 모두에게 (일반은 작업일지·업무 요청만), 위생검사일지·양식지는 반장급 이상 로그인한 사람만
     const bigCats = !!(logged() && canDo('admin') && localStorage.getItem(LS.id));

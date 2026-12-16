@@ -906,3 +906,46 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 .bill-sheet .sum td { font-weight: bold; font-size: 13px; height: 26px; }
 .bill-sheet .note { color: #e00; font-weight: bold; margin-top: 4px; }
 #billPreview { overflow-x: auto; }
+/* 지시 기간 (12-17) */
+.op-period { display: flex; align-items: center; gap: 8px; }
+.op-period input { flex: 1; min-width: 0; font-size: 16px !important; padding: 10px !important; }
+.op-period span { font-weight: 800; color: var(--muted, #888); }
+.ochip small { font-weight: 500; opacity: .8; margin-left: 2px; }
+.ai-btn .ai-when { align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: #ffd54a; color: #3a2a00; font-size: 11.5px; font-weight: 800; letter-spacing: -.2px; }
+/* 업무 요청: 이번 한 주 머리 (12-17) */
+.op-week { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 14px; }
+.op-week .op-wMid { flex: 1; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.op-week .op-wTitle { font-size: 16px; color: var(--blue-deep); cursor: pointer; }
+.op-week .op-wRange { font-size: 13px; color: #667; font-variant-numeric: tabular-nums; }
+.op-week .arrow:disabled { opacity: .3; }
+/* 받는 사람: 역할마다 한 줄, 작은 알약 버튼 (12-17 다시) */
+.op-to { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.to-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.to-row:first-child { border-top: 0; }
+.to-role { flex: none; width: 4.6em; font-size: 13px; font-weight: 800; color: #556; }
+.to-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.to-pill { position: relative; cursor: pointer; }
+.to-pill input { position: absolute; opacity: 0; pointer-events: none; }
+.to-pill span { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border: 1.5px solid #d5dbea; border-radius: 999px; font-size: 14px; font-weight: 700; color: #334; background: #fff; transition: .12s; }
+.to-pill.all span { border-style: dashed; color: var(--blue-deep); }
+.to-pill input:checked + span { background: var(--blue); border-color: var(--blue); color: #fff; border-style: solid; }
+.to-pill input:checked + span::before { content: '✓'; }
+.to-pill input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.to-pill.inc span { background: #eaf0ff; border-color: #b9c8f0; color: var(--blue); border-style: solid; }
+.to-pill.inc span::after { content: '포함'; font-size: 11px; font-weight: 600; }
+/* [응답][완료] 불 켜지는 버튼 (12-17) */
+.lamps { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.lamp { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border: 1.5px solid #d6dae4; border-radius: 999px; background: #f3f4f7; color: #9aa0ad; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; transition: .15s; }
+.lamp i { width: 10px; height: 10px; border-radius: 50%; background: #c9ced8; box-shadow: inset 0 1px 2px rgba(0,0,0,.15); transition: .15s; }
+.lamp.ok.on { background: #eaf1ff; border-color: #2f6fdb; color: #1d4fb0; }
+.lamp.ok.on i { background: #2f6fdb; box-shadow: 0 0 0 3px rgba(47,111,219,.2), 0 0 8px rgba(47,111,219,.8); }
+.lamp.done.on { background: #e7f7ee; border-color: #1f9a5a; color: #157244; }
+.lamp.done.on i { background: #22b866; box-shadow: 0 0 0 3px rgba(34,184,102,.2), 0 0 8px rgba(34,184,102,.8); }
+.lamp-at { font-size: 12px; color: #8a90a0; }
+span.lamp { cursor: default; padding: 4px 10px; font-size: 12.5px; gap: 5px; }
+span.lamp i { width: 8px; height: 8px; }
+.who-lamps { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+.wl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wl b { min-width: 3.6em; font-size: 14px; }
+.wl small { font-size: 11.5px; color: #8a90a0; }
+.oitem.done .otext { color: #8a90a0; }
