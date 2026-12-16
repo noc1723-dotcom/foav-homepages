@@ -24,8 +24,8 @@
         '<div class="hr-row">' +
           '<button class="arrow" type="button" data-mv="-1" aria-label="지난달">‹</button><h2 class="hr-month"></h2><button class="arrow" type="button" data-mv="1" aria-label="다음 달">›</button>' +
           '<span class="hr-gap"></span>' +
+          '<button class="btn hr-print" type="button">🖨 인쇄 / PDF로 저장</button>' + // 12-16 대표님: PDF는 달 옆, 검사 적기는 아래로
           '<button class="btn hr-go" type="button">🧪 검사 적기</button>' +
-          '<button class="btn hr-print" type="button">🖨 인쇄 / PDF로 저장</button>' +
         '</div>' +
         '<div class="hr-row hr-opts">' +
           '<label><input type="checkbox" data-opt="cover" checked> 표지 리포트</label>' +
