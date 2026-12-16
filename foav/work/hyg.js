@@ -36,6 +36,8 @@
         rows = (await loadMonth(m, true)).slice();
         const ws = W.weekStart(t);
         if (ws.slice(0, 7) !== m) rows = rows.concat(await loadMonth(ws.slice(0, 7)));
+        const lw = W.addDays(ws, -7).slice(0, 7); // 지난주 확인용 (12-17)
+        if (lw !== m && lw !== ws.slice(0, 7)) rows = rows.concat(await loadMonth(lw));
       } catch (e) { el.hidden = true; return; }
       const plan = W.hygPlan(+m.slice(0, 4), +m.slice(5, 7), plans[m]);
       const weekDay = Object.keys(plan).find((d) => plan[d].week && W.weekStart(d) === W.weekStart(t)) || '';
@@ -43,6 +45,12 @@
       const weekDone = W.hygWeekDone(rows, t), atpDone = W.hygMonthAtp(rows, m);
       const needWeek = weekDay && weekDay <= t && !weekDone;
       const needAtp = atpDay && atpDay <= t && !atpDone;
+      // 지난주 검사를 빠뜨렸는지 (지난주에 검사일이 있었는데 기록이 없으면)
+      const lws = W.addDays(W.weekStart(t), -7), lm = lws.slice(0, 7);
+      const lplan = Object.assign({}, W.hygPlan(+lm.slice(0, 4), +lm.slice(5, 7), plans[lm]), plan);
+      const lastDay = Object.keys(lplan).find((d) => lplan[d].week && W.weekStart(d) === lws) || '';
+      const needLast = !!(lastDay && !W.hygWeekDone(rows, lastDay));
+      if (o.onNotice) o.onNotice({ needWeek: !!needWeek, needAtp: !!needAtp, needLast, weekDay, atpDay, lastDay, today: t });
       const next = Object.keys(plan).filter((d) => d > t && (plan[d].week || plan[d].atp)).sort()[0] || '';
       let html, alert = false;
       if (needWeek || needAtp) {

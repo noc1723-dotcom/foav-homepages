@@ -853,3 +853,56 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
   .cats i.ce { display: none; }
   .cats .cat-badge { min-width: 17px; height: 17px; margin-left: 2px; padding: 0 4px; font-size: 11px; }
 }
+/* 빠른 요청 버튼 (12-17) */
+.qk-chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+.qk { min-height: 48px; padding: 10px 8px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: 16px; font-weight: 700; color: inherit; cursor: pointer; word-break: keep-all; }
+.qk[aria-pressed="true"] { border-color: var(--blue); background: #eaf0ff; color: var(--blue); }
+.qk[aria-pressed="true"]::before { content: '✓ '; }
+.qk-etc { grid-column: 1 / -1; }
+.op-qkText { width: 100%; margin-top: 10px; min-height: 70px; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; resize: vertical; box-sizing: border-box; }
+@media (min-width: 720px) { .qk-chips { grid-template-columns: repeat(3, 1fr); } }
+/* 사진 대조 AI 버튼·메뉴 카드 (12-17 대표님: 황금색 말고 멋지게) */
+.lead-card { background: #f4f6fb; border-color: #dde3f0; }
+.ai-btn { display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; color: #fff; border: 0;
+  background: linear-gradient(135deg, #1b2a6b 0%, #3a3fb8 55%, #6a4fd8 100%); box-shadow: 0 6px 18px rgba(58, 63, 184, .28); position: relative; overflow: hidden; }
+.ai-btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.18) 50%, transparent 70%); transform: translateX(-100%); animation: aiShine 3.2s ease-in-out infinite; }
+@keyframes aiShine { 60%, 100% { transform: translateX(100%); } }
+.ai-btn .ai-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.16); font-size: 22px; }
+.ai-btn .ai-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ai-btn .ai-tx b { font-size: 17px; letter-spacing: -.3px; }
+.ai-btn .ai-tx small { font-size: 12.5px; font-weight: 500; opacity: .85; word-break: keep-all; }
+.ai-btn .ai-tag { flex: none; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .5px; color: #1b2a6b; background: linear-gradient(135deg, #9ef0ff, #c9b8ff); }
+@media (prefers-reduced-motion: reduce) { .ai-btn::after { animation: none; display: none; } }
+/* 받은 업무 맨 위 위생검사 안내 (12-17) */
+.oitem.notice { border: 0; border-left: 4px solid #2f6fdb; border-radius: 10px; background: #eef4ff; padding: 12px 12px 10px; margin-bottom: 8px; }
+.oitem.notice .otext { color: #1b3f8f; }
+.nt-list { margin: 6px 0 4px; padding-left: 18px; font-size: 15px; line-height: 1.5; word-break: keep-all; }
+.nt-list li { margin: 2px 0; }
+/* 받는 사람 여러 명 체크 · 지시/요청 표시 (12-17) */
+.op-to { display: flex; flex-wrap: wrap; gap: 6px; }
+.to-pick { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 999px; background: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+.to-pick.grp { font-weight: 800; border-color: #c7d3ef; background: #f4f7ff; flex-basis: 100%; border-radius: 12px; }
+.to-pick:has(input:checked) { border-color: var(--blue); background: #eaf0ff; color: var(--blue-deep); }
+.to-pick.inc { opacity: .55; border-style: dashed; }
+.to-pick.inc::after { content: '포함'; font-size: 11px; color: var(--blue); }
+.to-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
+.okind { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 800; vertical-align: 2px; }
+.okind.ord { background: #e7edff; color: #2346b0; }
+.okind.req { background: #ffece0; color: #b24a0b; }
+.op-send .qk-chips { margin-top: 8px; }
+.op-send .qk { min-height: 40px; font-size: 14px; }
+/* 다가감 청구내역서 (A4) */
+.bill-sheet { width: 794px; box-sizing: border-box; padding: 34px 45px; background: #fff; color: #000; font-family: 'Malgun Gothic', sans-serif; font-size: 11.5px; }
+.bill-sheet h1 { border: 1px solid #000; text-align: center; font-size: 26px; letter-spacing: 10px; padding: 6px 0; margin: 0; }
+.bill-sheet .sub { text-align: center; border-bottom: 1px solid #999; padding: 3px 0; margin-bottom: 10px; }
+.bill-sheet .lead { font-weight: bold; margin: 6px 0; }
+.bill-sheet table { border-collapse: collapse; width: 100%; }
+.bill-sheet td, .bill-sheet th { border: 1px solid #000; text-align: center; padding: 1px 4px; height: 15px; font-size: 11.5px; }
+.bill-sheet .info td { height: 24px; }
+.bill-sheet .info .k { background: #e8e8e8; font-weight: bold; letter-spacing: 4px; }
+.bill-sheet th { height: 28px; }
+.bill-sheet .bl-off td { background: #9ee3c4; }
+.bill-sheet .b { font-weight: bold; }
+.bill-sheet .sum td { font-weight: bold; font-size: 13px; height: 26px; }
+.bill-sheet .note { color: #e00; font-weight: bold; margin-top: 4px; }
+#billPreview { overflow-x: auto; }
