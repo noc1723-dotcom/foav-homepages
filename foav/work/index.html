@@ -8,7 +8,7 @@
 <title>포아브 세척작업일지</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1218q">
+<link rel="stylesheet" href="work.css?v=1218r">
 </head>
 <body>
 <header class="bar">
@@ -86,12 +86,12 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1218q"></script>
-<script src="common.js?v=1218q"></script>
-<script src="compare.js?v=1218q"></script>
-<script src="hyg.js?v=1218q"></script>
-<script src="orders.js?v=1218q"></script>
-<script src="log-board.js?v=1218q"></script>
+<script src="config.js?v=1218r"></script>
+<script src="common.js?v=1218r"></script>
+<script src="compare.js?v=1218r"></script>
+<script src="hyg.js?v=1218r"></script>
+<script src="orders.js?v=1218r"></script>
+<script src="log-board.js?v=1218r"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -131,8 +131,10 @@
     back: () => openForm(), cardEl: $('hygCard'), areaEl: $('hygArea'),
     noCard: () => !$('phHygLink').hidden, // 책갈피가 있는 사람은 카드 대신 책갈피 숫자로
     onPending: (n) => { const b = $('phHygBadge'); b.hidden = !n; b.textContent = n; },
-    onNotice: (n) => ordP.notice(n)
+    onNotice: (n) => ordP.notice(hygBoss() ? n : null)
   });
+  // 12-17 대표님: 위생검사는 반장급 이상만 해요 — 일반 폰에는 위생검사 카드·안내를 안 보여요
+  const hygBoss = () => logged() && ['S', 'lead', 'chief'].indexOf(myRole()) >= 0;
 
   function toast(text) {
     const t = $('toast'); t.textContent = text; t.hidden = false;
@@ -225,7 +227,7 @@
     $('ordSub').textContent = { S: '부관리자·반장·일반에게', lead: '반장·일반에게' }[myRole()] || '일반에게';
     if ($('cmpBtn').hidden && $('ordBtn').hidden && $('adminLink').hidden) $('leadCard').hidden = true;
     loadOrders();
-    if (canDo('hyg')) hyg.card(); else $('hygCard').hidden = true;
+    if (canDo('hyg') && hygBoss()) hyg.card(); else { $('hygCard').hidden = true; ordP.notice(null); }
     board.setWriters(logged() ? [] : writers);
     board.start(board.date());
   }
