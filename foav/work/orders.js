@@ -14,7 +14,8 @@
       '<section class="card op-send" data-k="' + k + '" hidden><h2 style="font-size:17px">' + title + ' <span class="mute small op-sub">' + hint + '</span></h2>' +
         (k === 'req' ? '<p class="mute small" style="margin:8px 0 6px">무엇이 필요하세요? 눌러서 고르세요 (여러 개 가능)</p><div class="qk-chips">' + QUICK.map((t) => '<button type="button" class="qk" aria-pressed="false" data-t="' + t + '">' + t + '</button>').join('') +
           '<button type="button" class="qk qk-etc" aria-pressed="false">✏️ 기타 (직접 입력)</button></div>' : '') +
-        '<div class="field" style="margin-top:10px"><label>받는 사람 <span class="mute small">(여러 명 골라도 돼요)</span></label><div class="op-to"></div></div>' +
+        (k === 'req' ? '<p class="op-autoTo" hidden></p>' : '') +
+        '<div class="field op-toField" style="margin-top:10px"><label>받는 사람 <span class="mute small">(여러 명 골라도 돼요)</span></label><div class="op-to"></div></div>' +
         '<div class="field op-txField" style="margin-top:10px"' + (k === 'req' ? ' hidden' : '') + '><label>' + (k === 'req' ? '기타 내용' : '할 일') + '</label><textarea class="op-text" maxlength="500" placeholder="' + ph + '"></textarea></div>' +
         '<div class="field" style="margin-top:10px"' + (k === 'req' ? ' hidden' : '') + '><label>기간 <span class="mute small">(시작일 ~ 끝나는 날, 끝나는 날은 비워도 돼요)</span></label>' +
           '<div class="op-period"><input type="date" class="op-start" aria-label="시작일"><span>~</span><input type="date" class="op-due" aria-label="끝나는 날"></div></div>' +
@@ -118,6 +119,11 @@
       const up = data.upTargets || [], reqTo = up.length ? up : (data.targets || []);
       drawTo('req', (o.canRequest ? o.canRequest() : true) ? reqTo : []);
       const rs = box('req').querySelector('.op-sub'); if (rs) rs.textContent = up.length ? '(윗사람에게)' : '(현장에)';
+      // 12-17 대표님: 일반 작업자는 받는 사람을 고르지 않아요 — 윗사람 모두(등급 전체)에게 바로 가요
+      const auto = !!(o.autoReq && o.autoReq() && up.length), rb = box('req');
+      rb.dataset.auto = auto ? '1' : ''; rb.querySelector('.op-toField').hidden = auto;
+      const at = rb.querySelector('.op-autoTo'); at.hidden = !auto;
+      if (auto) at.innerHTML = '📨 보내면 <b>' + E(up.filter((t) => t.to.indexOf('role:') === 0).map((t) => t.label.replace(/ 전체.*$/, '')).reverse().join('·')) + '</b>에게 바로 가요';
       q('op-sentBox').hidden = !data.sent.length && box('ord').hidden && box('req').hidden;
       const st = { ok: '응답', done: '완료' };
       const sentW = data.sent.filter((x) => inWk(x, true)); // 보낸 쪽은 정한 기간 동안만 보이고 지나면 사라져요 (12-17)
@@ -171,7 +177,8 @@
       });
       wrap.querySelectorAll('input').forEach((i) => i.addEventListener('change', sync)); sync();
     }
-    const picked = (k) => Array.from(box(k).querySelectorAll('.op-to input:checked')).map((i) => i.value);
+    const picked = (k) => box(k).dataset.auto === '1' ? (data.upTargets || []).filter((t) => t.to.indexOf('role:') === 0).map((t) => t.to)
+      : Array.from(box(k).querySelectorAll('.op-to input:checked')).map((i) => i.value);
     async function act(kind, p, msg) {
       try {
         const r = await o.call(kind, p);
@@ -190,14 +197,14 @@
       b.querySelectorAll('.qk').forEach((c) => c.addEventListener('click', () => {
         const on = !c.classList.contains('on'); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on);
         if (c.classList.contains('qk-etc')) { b.querySelector('.op-txField').hidden = !on; if (on) tx.focus(); else tx.value = ''; }
-        if (k === 'req' && on && !picked(k).length) { const g = b.querySelector('.op-to input'); if (g) g.click(); } // 받는 사람은 맨 앞(바로 윗사람 전체)으로 미리
+        if (k === 'req' && on && box(k).dataset.auto !== '1' && !picked(k).length) { const g = b.querySelector('.op-to input'); if (g) g.click(); } // 받는 사람은 맨 앞(바로 윗사람 전체)으로 미리
       }));
       go.addEventListener('click', async () => {
         const tos = picked(k), text = chips().concat(tx.value.trim() ? [tx.value.trim()] : []).join(', ');
         if (!tos.length) { alert('받는 사람을 골라 주세요.'); return; }
         if (!text) { alert(k === 'req' ? '필요한 것을 골라 주세요.' : '할 일을 적어 주세요.'); if (k !== 'req') tx.focus(); return; }
         const lab = go.textContent; go.disabled = true; go.textContent = '보내는 중…';
-        if (await act('orderSend', { tos, text, start: k === 'req' ? '' : sa.value, due: k === 'req' ? '' : du.value, kind: k }, (k === 'req' ? '요청' : '지시') + '을 보냈어요 ✓ (' + tos.length + '곳)')) {
+        if (await act('orderSend', { tos, text, start: k === 'req' ? '' : sa.value, due: k === 'req' ? '' : du.value, kind: k }, (k === 'req' ? '요청' : '지시') + '을 보냈어요 ✓' + (b.dataset.auto === '1' ? '' : ' (' + tos.length + '곳)'))) {
           b.querySelectorAll('.qk.on').forEach((c) => { c.classList.remove('on'); c.setAttribute('aria-pressed', false); }); if (k === 'req') b.querySelector('.op-txField').hidden = true;
           tx.value = ''; du.value = ''; sa.value = W.today(); b.querySelectorAll('.op-to input').forEach((i) => { i.checked = false; i.disabled = false; }); b.querySelectorAll('.to-pill').forEach((l) => l.classList.remove('inc'));
         }

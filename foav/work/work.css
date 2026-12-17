@@ -949,3 +949,12 @@ span.lamp i { width: 8px; height: 8px; }
 .wl b { min-width: 3.6em; font-size: 14px; }
 .wl small { font-size: 11.5px; color: #8a90a0; }
 .oitem.done .otext { color: #8a90a0; }
+/* 일반 작업자 요청: 받는 사람 고르기 대신 안내 한 줄 (12-17) */
+.op-autoTo { margin: 12px 0 0; padding: 9px 12px; border-radius: 10px; background: #eef3ff; color: #1d3f8a; font-size: 14px; }
+/* 12-17 대표님: 사진 대조 버튼은 단출하게 — 흰 바탕·남색 글씨, 반짝임·노란 스티커 없이 */
+.ai-btn { background: #fff; color: #1d3f8a; border: 1.5px solid #c9d3ea; box-shadow: none; padding: 12px 14px; }
+.ai-btn::after { display: none; animation: none; }
+.ai-btn .ai-ic { width: 38px; height: 38px; border-radius: 10px; background: #eef3ff; font-size: 19px; }
+.ai-btn .ai-tx b { font-size: 16px; }
+.ai-btn .ai-tx small { color: #5b6478; opacity: 1; font-size: 12.5px; }
+.ai-btn .ai-tag { background: #eef3ff; color: #1d3f8a; font-weight: 700; }

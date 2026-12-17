@@ -8,7 +8,7 @@
 <title>포아브 세척작업일지</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1218o">
+<link rel="stylesheet" href="work.css?v=1218p">
 </head>
 <body>
 <header class="bar">
@@ -58,7 +58,7 @@
     <section class="card hyg-card" id="hygCard" hidden></section>
     <section class="card lead-card" id="leadCard" hidden>
       <p class="small" style="margin:0 0 8px"><b id="leadTitle">메뉴</b></p>
-      <button class="btn photo-btn ai-btn" id="cmpBtn" type="button"><span class="ai-ic" aria-hidden="true">📷</span><span class="ai-tx"><span class="ai-when">📅 월말 · 한 달 숫자를 다 적은 뒤에</span><b>작업일지 사진 찍어 대조</b><small>AI가 종이 일지를 읽고 입력값과 비교·분석해요</small></span><span class="ai-tag">AI</span></button>
+      <button class="btn photo-btn ai-btn" id="cmpBtn" type="button"><span class="ai-ic" aria-hidden="true">📷</span><span class="ai-tx"><b>작업일지 사진 찍어 대조</b><small>월말에 다 적은 뒤 · AI가 종이와 비교</small></span><span class="ai-tag">AI</span></button>
       <button class="btn order-btn" id="ordBtn" type="button" style="margin-top:8px">📝 업무 요청하기 <small id="ordSub"></small></button>
       <a class="btn ghost" id="adminLink" href="admin.html" style="margin-top:8px;display:block;text-align:center">🔧 관리자 화면 열기</a>
     </section>
@@ -86,12 +86,12 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1218o"></script>
-<script src="common.js?v=1218o"></script>
-<script src="compare.js?v=1218o"></script>
-<script src="hyg.js?v=1218o"></script>
-<script src="orders.js?v=1218o"></script>
-<script src="log-board.js?v=1218o"></script>
+<script src="config.js?v=1218p"></script>
+<script src="common.js?v=1218p"></script>
+<script src="compare.js?v=1218p"></script>
+<script src="hyg.js?v=1218p"></script>
+<script src="orders.js?v=1218p"></script>
+<script src="log-board.js?v=1218p"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -312,6 +312,7 @@
     el: $('ordPanel'), toast: (t) => toast(t),
     call: async (kind, p) => { const r = await api(Object.assign({}, p, { action: 'worker.' + kind })); if (r.ok) { orders = r; r.me = me(); setTimeout(renderOrders, 0); } return r; },
     canSend: () => canDo('order'),
+    autoReq: () => !logged() || myRole() === 'staff', // 일반은 받는 사람 고르기 없이 윗사람 모두에게 (12-17)
     onHygGo: () => { location.href = 'admin.html?cat=hygiene&from=phone'; },
     showMemos: () => true,
     memoAlert: () => logged() && canDo('admin'), // '새 요청' 표시·숫자는 반장·부관리자·관리자만
