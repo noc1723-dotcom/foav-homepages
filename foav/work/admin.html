@@ -7,7 +7,7 @@
 <title>관리자 · 포아브 세척작업일지</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1218p">
+<link rel="stylesheet" href="work.css?v=1218q">
 </head>
 <body class="admin">
 <header class="bar">
@@ -138,13 +138,13 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1218p"></script>
-<script src="common.js?v=1218p"></script>
-<script src="compare.js?v=1218p"></script>
-<script src="hyg.js?v=1218p"></script>
-<script src="orders.js?v=1218p"></script>
-<script src="hyg-report.js?v=1218p"></script>
-<script src="log-board.js?v=1218p"></script>
+<script src="config.js?v=1218q"></script>
+<script src="common.js?v=1218q"></script>
+<script src="compare.js?v=1218q"></script>
+<script src="hyg.js?v=1218q"></script>
+<script src="orders.js?v=1218q"></script>
+<script src="hyg-report.js?v=1218q"></script>
+<script src="log-board.js?v=1218q"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -399,7 +399,8 @@
     if (!(settings.writers || []).length) wb.innerHTML = '<span class="mute small">아직 없어요.</span>';
     const ppl = (settings.people || []).slice().sort((x, y) => order.indexOf(x.role) - order.indexOf(y.role));
     $('pRows').innerHTML = ppl.map((p) => '<tr data-n="' + W.esc(p.name) + '" class="' + (p.active ? '' : 'stopped') + '">' +
-      '<td><b>' + W.esc(p.name) + '</b></td>' +
+      '<td class="pname"><b>' + W.esc(p.name) + '</b> <button type="button" class="mini rn" data-rn aria-label="' + W.esc(p.name) + ' 이름 바꾸기" title="이름 바꾸기">✏️</button>' +
+        ((p.was || []).length ? '<br><small class="mute">옛 이름 ' + p.was.map(W.esc).join(', ') + '</small>' : '') + '</td>' +
       '<td><select class="role r-' + p.role + '" aria-label="' + W.esc(p.name) + ' 등급">' + opts(p.role) + '</select></td>' +
       (login(p.role) ?
         '<td><input class="pid" maxlength="20" value="' + W.esc(p.id || '') + '" placeholder="아이디 정하기" autocapitalize="off" spellcheck="false"></td>' +
@@ -411,6 +412,23 @@
       '<td><button type="button" class="mini del" data-act="del">지우기</button></td></tr>').join('') || '<tr><td colspan="6" class="mute">아직 아무도 없어요.</td></tr>';
     $('pRows').querySelectorAll('tr[data-n]').forEach((tr) => {
       const n = tr.dataset.n;
+      // 이름 바꾸기 (12-17): 바꾼 때부터 새 이름으로 적히고, 예전 기록은 옛 이름 그대로
+      tr.querySelector('[data-rn]').addEventListener('click', () => {
+        const cell = tr.querySelector('.pname');
+        cell.innerHTML = '<div class="pw-set"><input type="text" maxlength="20" value="' + W.esc(n) + '" autocomplete="off" spellcheck="false" aria-label="' + W.esc(n) + ' 새 이름">' +
+          '<button type="button" class="mini ok" data-rn-ok>저장</button><button type="button" class="mini" data-rn-no>취소</button></div>';
+        const inp = cell.querySelector('input'); inp.focus(); inp.select();
+        const save = async () => {
+          const v = inp.value.trim();
+          if (!v) { alert('새 이름을 넣어 주세요.'); inp.focus(); return; }
+          if (v === n) { renderSettings(); return; }
+          if (!(await W.ask(n + ' → ' + v + '\n\n이름을 바꿀까요?\n지금부터 적는 기록은 ‘' + v + '’(으)로 남고, 그전 기록은 ‘' + n + '’ 그대로 남아요.\n아이디·비밀번호는 그대로예요.', { yes: '바꾸기' }))) return;
+          editPerson({ op: 'update', name: n, newName: v });
+        };
+        cell.querySelector('[data-rn-ok]').addEventListener('click', save);
+        cell.querySelector('[data-rn-no]').addEventListener('click', () => renderSettings());
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } else if (e.key === 'Escape') renderSettings(); });
+      });
       tr.querySelector('select.role').addEventListener('change', (e) => editPerson({ op: 'update', name: n, role: e.target.value }));
       const pid = tr.querySelector('.pid');
       if (pid) pid.addEventListener('change', (e) => editPerson({ op: 'update', name: n, loginId: e.target.value.trim() }));

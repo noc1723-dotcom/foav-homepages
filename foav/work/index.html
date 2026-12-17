@@ -8,7 +8,7 @@
 <title>포아브 세척작업일지</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1218p">
+<link rel="stylesheet" href="work.css?v=1218q">
 </head>
 <body>
 <header class="bar">
@@ -86,12 +86,12 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="config.js?v=1218p"></script>
-<script src="common.js?v=1218p"></script>
-<script src="compare.js?v=1218p"></script>
-<script src="hyg.js?v=1218p"></script>
-<script src="orders.js?v=1218p"></script>
-<script src="log-board.js?v=1218p"></script>
+<script src="config.js?v=1218q"></script>
+<script src="common.js?v=1218q"></script>
+<script src="compare.js?v=1218q"></script>
+<script src="hyg.js?v=1218q"></script>
+<script src="orders.js?v=1218q"></script>
+<script src="log-board.js?v=1218q"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -111,8 +111,10 @@
   const canDo = (f) => (perms[f] || []).indexOf(myRole()) >= 0;
   const who = (f) => (perms[f] || []).map((r) => roles[r]).join('·');
   /* 서버 요청: 이름·개인 비밀번호를 함께 보내고, 비밀번호가 틀리면 다시 물어봐요 */
+  // 아이디가 있으면 아이디로 확인해요 — 관리자가 이름을 바꿔도 다시 로그인할 필요 없게 (12-17)
+  const idArg = () => (logged() && localStorage.getItem(LS.id) ? { loginId: localStorage.getItem(LS.id) } : {});
   async function api(p) {
-    const r = await W.api(Object.assign({ pin: pin(), name: logged() ? me() : '', pw: myPw() }, p));
+    const r = await W.api(Object.assign({ pin: pin(), name: logged() ? me() : '', pw: myPw() }, idArg(), p));
     if (r && (r.code === 'BADPW' || r.code === 'NONAME')) { logout(); askPw(r.error + ' 다시 로그인해 주세요.'); throw new Error(r.error); }
     return r;
   }
@@ -150,9 +152,9 @@
       }
       writers = r.writers || []; perms = r.perms || {}; roles = r.roles || {};
       if (logged()) { // 아이디로 들어온 폰: 아직 비밀번호가 맞는지, 등급이 바뀌지 않았는지 확인
-        const w = await W.api({ action: 'worker.whoami', pin: pin(), name: me(), pw: myPw() });
+        const w = await W.api(Object.assign({ action: 'worker.whoami', pin: pin(), name: me(), pw: myPw() }, idArg()));
         if (!w.ok) { logout(); askPw(w.error + ' 다시 로그인해 주세요.'); return; }
-        localStorage.setItem(LS.role, w.me.role); if (w.me.id) localStorage.setItem(LS.id, w.me.id); openForm(); return;
+        localStorage.setItem(LS.name, w.me.name); localStorage.setItem(LS.role, w.me.role); if (w.me.id) localStorage.setItem(LS.id, w.me.id); openForm(); return;
       }
       openForm(); // 로그인 안 한 폰은 바로 일반 화면
     } catch (e) {

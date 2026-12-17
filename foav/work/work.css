@@ -958,3 +958,8 @@ span.lamp i { width: 8px; height: 8px; }
 .ai-btn .ai-tx b { font-size: 16px; }
 .ai-btn .ai-tx small { color: #5b6478; opacity: 1; font-size: 12.5px; }
 .ai-btn .ai-tag { background: #eef3ff; color: #1d3f8a; font-weight: 700; }
+/* 명단 이름 바꾸기 버튼 (12-17) */
+.pname { white-space: nowrap; }
+.pname .rn { padding: 2px 6px; margin-left: 2px; font-size: 12px; background: transparent; border-color: transparent; opacity: .55; }
+.pname .rn:hover { opacity: 1; border-color: var(--line); }
+.pname .pw-set input { width: 90px; }
