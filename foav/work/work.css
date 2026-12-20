@@ -539,6 +539,7 @@ details.hyg-block:not([open]) summary h3::after { content: '  ▾ 펼치기'; fo
 .hr-sg select { min-width: 96px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 14px; background: #fff; }
 .hr-sg .mini.on { background: #e3f6ec; border-color: #9fd8b9; color: #0b5e43; }
 .qf-sign tr.sg td { width: 22mm; height: 12mm; padding: 1px 3px; vertical-align: middle; }
+.qf-sign .insp-n { display: block; line-height: 1.25; }
 .qf-sign img.sig { display: block; margin: 0 auto; max-width: 15mm; max-height: 6.5mm; /* 12-17 대표님: 서명 조금 작게 */ }
 /* 검사기준 칸: 표 높이에 맞춰 네 덩어리를 고르게 */
 .qf td.crit { padding: 0; }
@@ -941,6 +942,8 @@ button.hr-chip:hover { outline: 2px solid #9fd8b9; }
 .lamp.ok.on i { background: #2f6fdb; box-shadow: 0 0 0 3px rgba(47,111,219,.2), 0 0 8px rgba(47,111,219,.8); }
 .lamp.prog.on { background: #fff4e5; border-color: #e08a1e; color: #a85d00; }
 .lamp.prog.on i { background: #f29a1f; box-shadow: 0 0 0 3px rgba(242,154,31,.2), 0 0 8px rgba(242,154,31,.8); }
+.link-btn:disabled { color: #b8bdc8; text-decoration: none; cursor: not-allowed; }
+.del-lock { margin-left: 6px; font-size: 12px; color: #9aa0ad; }
 .lamp-del { margin-left: auto; border: 0; background: none; color: #b4434a; font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px 4px; }
 .lamp.done.on { background: #e7f7ee; border-color: #1f9a5a; color: #157244; }
 .lamp.done.on i { background: #22b866; box-shadow: 0 0 0 3px rgba(34,184,102,.2), 0 0 8px rgba(34,184,102,.8); }

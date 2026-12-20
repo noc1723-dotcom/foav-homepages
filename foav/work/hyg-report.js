@@ -35,11 +35,11 @@
           '<span class="hr-gap"></span>' +
         '</div>' +
         // 작성자(검사자) 한 줄, 결재란(팀장·대표이사) 한 줄 (12-16 대표님)
-        [['작성자', [['insp', '검사자']]], ['결재란', [['lead', '팀장'], ['boss', '대표이사']]]].map(([h, slots]) =>
+        [['작성자', [['inspA', '검사자'], ['inspB', '검사자']]], ['결재란', [['lead', '팀장'], ['boss', '대표이사']]]].map(([h, slots]) =>
           '<div class="hr-row hr-signers"><b class="small hr-sh">' + h + '</b>' +
-          slots.map(([k, l]) => k === 'insp'
-            // 검사자 (12-17 대표님): 반장 명단에서 골라 '확인'
-            ? '<span class="hr-sg" data-slot="insp"><label><span class="sg-l">' + l + '</span><select data-insp></select></label><button class="mini" type="button" data-insp-ok>확인</button></span>'
+          slots.map(([k, l]) => k.indexOf('insp') === 0
+            // 12-20 대표님: 검사자도 결재란처럼 칸 둘(김정숙·조유미) — 이번 달 검사한 사람이 자기 칸 '확인'을 누르면 그 사람이 검사자
+            ? '<span class="hr-sg" data-slot="' + k + '"><label><span class="sg-l">' + l + '</span><input type="text" maxlength="20" data-signer="' + k + '"></label><button class="mini" type="button" data-insp-pick="' + k + '">확인</button></span>'
             : '<span class="hr-sg" data-slot="' + k + '"><label><span class="sg-l">' + l + '</span><input type="text" maxlength="20" data-signer="' + k + '"></label>' +
             // 12-17 대표님: 결재란엔 서명 버튼 없이 결재(체크·해지)만
             '<button class="mini sg-btn" type="button" data-sign="' + k + '">결재</button></span>').join('') +
@@ -62,19 +62,21 @@
       data.to = e.target.value.trim();
       const t = el.querySelector('.cv-to'); if (t) t.textContent = (data.to || '고객사') + ' 귀중'; // 글자 칠 때마다 표 전체를 다시 그리지 않게
     });
-    // 검사자: 반장 등급 이름을 고르고 '확인'을 눌러야 바뀌어요
-    q('[data-insp-ok]').addEventListener('click', async () => {
-      const v = q('[data-insp]').value;
-      if (!v) { alert('검사자 이름을 골라 주세요.'); return; }
-      const b = q('[data-insp-ok]'); b.disabled = true;
-      const r = await o.call({ action: 'admin.hygSigners', insp: v });
+    // 검사자: 두 칸 중 이번 달 검사한 사람이 자기 칸 '확인' → 그 사람이 일지의 검사자 (12-20)
+    el.querySelectorAll('[data-insp-pick]').forEach((b) => b.addEventListener('click', async () => {
+      const nm = String(((data && data.signers) || {})[b.dataset.inspPick] || '').trim();
+      if (!nm) { alert('검사자 이름이 비어 있어요.'); return; }
+      if (((data && data.signers) || {}).insp === nm) return; // 이미 이 사람
+      b.disabled = true;
+      const r = await o.call({ action: 'admin.hygSigners', insp: nm });
       b.disabled = false;
       if (!r.ok) { alert(r.error); return; }
       data.signers = r.signers; data.signImgs = r.signImgs; render();
-    });
-    q('[data-insp]').addEventListener('change', () => { const b = q('[data-insp-ok]'); const cur = (data && data.signers || {}).insp || ''; b.textContent = q('[data-insp]').value === cur && cur ? '확인 ✓' : '확인'; b.classList.toggle('on', q('[data-insp]').value === cur && !!cur); });
+    }));
     el.querySelectorAll('[data-signer]').forEach((inp) => inp.addEventListener('change', async () => {
-      const r = await o.call({ action: 'admin.hygSigners', [inp.dataset.signer]: inp.value.trim() });
+      const k = inp.dataset.signer, cur = (data && data.signers) || {}, body = { action: 'admin.hygSigners', [k]: inp.value.trim() };
+      if (k.indexOf('insp') === 0 && cur.insp && cur.insp === cur[k]) body.insp = inp.value.trim(); // 확인된 검사자 이름을 고치면 일지 이름도 같이
+      const r = await o.call(body);
       if (!r.ok) { alert(r.error); return; }
       data.signers = r.signers; data.signImgs = r.signImgs; render();
     }));
@@ -268,18 +270,13 @@
       ['lead', 'boss'].forEach((k) => { const b = q('[data-sign="' + k + '"]'); const mine = canSign(k); b.textContent = (sg[k] ? '결재됨 ✓' : '결재') + (mine ? '' : ' 🔒'); b.classList.toggle('on', !!sg[k]); b.classList.toggle('locked', !mine); b.title = mine ? '' : '본인 또는 관리자만 결재할 수 있어요'; });
       { const pb = q('.hr-print'); if (!pb.disabled) pb.innerHTML = printLabel(); pb.classList.toggle('locked', !signedAll());
         pb.title = signedAll() ? '' : unsigned().join(' · ') + ' 결재가 끝나야 인쇄할 수 있어요'; }
-      { // 검사자 고르기: 반장 명단 (지금 검사자가 명단에 없으면 '선택하기')
-        const sel = q('[data-insp]'), chiefs = ((o.people && o.people()) || []).filter((p) => p.role === 'chief' && p.active !== false).map((p) => p.name);
-        if (document.activeElement !== sel) {
-          sel.innerHTML = '<option value="">선택하기</option>' + chiefs.map((n) => '<option value="' + E(n) + '">' + E(n) + '</option>').join('');
-          sel.value = chiefs.indexOf(sn.insp) >= 0 ? sn.insp : '';
-        }
-        const okB = q('[data-insp-ok]'), on = !!sn.insp && sel.value === sn.insp;
-        okB.textContent = on ? '확인 ✓' : '확인'; okB.classList.toggle('on', on);
-      }
-      ['lead', 'boss'].forEach((k) => {
+      ['inspA', 'inspB'].forEach((k) => { // 검사자 두 칸: 확인 ✓ 가 켜진 사람이 이번 일지의 검사자
+        const b = q('[data-insp-pick="' + k + '"]'), on = !!sn[k] && sn.insp === sn[k];
+        b.textContent = on ? '확인 ✓' : '확인'; b.classList.toggle('on', on);
+      });
+      ['inspA', 'inspB', 'lead', 'boss'].forEach((k) => {
         const inp = q('[data-signer="' + k + '"]'); if (document.activeElement !== inp) inp.value = sn[k] || '';
-        { const me = (o.me && o.me()) || { boss: true }; inp.readOnly = !(me.boss || me.role === 'S'); inp.title = inp.readOnly ? '팀장·대표이사 이름은 관리자만 바꿀 수 있어요' : ''; }
+        { const me = (o.me && o.me()) || { boss: true }; inp.readOnly = !(me.boss || me.role === 'S'); inp.title = inp.readOnly ? '검사자·팀장·대표이사 이름은 관리자만 바꿀 수 있어요' : ''; }
       });
       // 12-17 대표님: 폰에서도 누르기 쉽게 — 제목 / 날짜 단추 / 바꾸기 단추 / 안내 글을 한 줄씩
       q('.hr-plan').innerHTML = '<div class="hp-head"><b>이달 검사 일정</b>' + (data.plan ? '<span class="hr-chip changed">바꾼 일정</span>' : '') +
@@ -304,6 +301,8 @@
     window.addEventListener('resize', () => { if (data && !el.closest('[hidden]')) fit(); });
 
     /* 결재란 한 칸: 서명 그림이 있으면 그림, 없으면 이름 도장 */
+    // 검사자 이름 — '확인'으로 정한 한 사람, 없으면 이달 기록에 적힌 사람
+    function inspNames(f) { const s = data.signers || {}; return s.insp ? [s.insp] : f.people.slice(); }
     function signCell(name, signed) {
       if (!signed || !name) return '';
       const img = (data.signImgs || {})[name];
@@ -354,7 +353,7 @@
         '<div class="kpis">' + kpis + '</div>' +
         '<div class="cv-charts">' + phChart(f) + scheduleBox(f) + '</div>' +
         '<h3 class="cv-h">검사 기록</h3><table class="cv-log"><thead><tr><th>검사일</th><th>시간</th><th>기온 / 습도</th><th>써모라벨</th><th>잔류세제</th><th>ATP</th><th>외관</th></tr></thead><tbody>' + log + '</tbody></table>' +
-        '<footer class="cv-foot"><div>검사자 <b>' + E((data.signers || {}).insp || f.people.join(', ') || '-') + '</b> · 팀장 <b>' + E((data.signers || {}).lead || '') + '</b> ' + (sg.lead ? '결재' : '미결재') + ' · 대표이사 <b>' + E((data.signers || {}).boss || '') + '</b> ' + (sg.boss ? '결재' : '미결재') + '</div>' +
+        '<footer class="cv-foot"><div>검사자 <b>' + E(inspNames(f).join(' · ') || '-') + '</b> · 팀장 <b>' + E((data.signers || {}).lead || '') + '</b> ' + (sg.lead ? '결재' : '미결재') + ' · 대표이사 <b>' + E((data.signers || {}).boss || '') + '</b> ' + (sg.boss ? '결재' : '미결재') + '</div>' +
         '<div class="mute">주식회사 포아브 · 경북 포항시 북구 한동로 386 · 첨부: 품질 관리 일지' + (opt.photos ? ', 검사 사진' : '') + '</div></footer>' +
         '</section>';
     }
@@ -394,7 +393,7 @@
 
     /* ② 품질 관리 일지 (엑셀 양식 그대로, A4 가로) */
     function form(f) {
-      const sg = data.sign || {}, insp = (data.signers || {}).insp || f.people.join(', ');
+      const sg = data.sign || {}, inspL = inspNames(f), insp = inspL.join(' · ');
       const by = {}; f.rows.forEach((r) => { by[r.date] = r; });
       const rows = W.monthDates(Y, M).map((d, i) => {
         const r = by[d] || {}, red = W.isRed(d);
@@ -408,7 +407,7 @@
       return '<section class="sheet land qform">' +
         '<div class="qf-top"><div><span class="qf-no">FOAV-Q-' + Y + '-' + M + '</span><span class="qf-note">* 학교에는 해당 검사(측정)내역 이미지 별도 첨부하여 매월 제공</span></div>' +
         '<table class="qf-sign"><tr><td rowspan="2" class="qf-k">결<br>재</td><td>검사자</td><td>팀장</td><td>대표이사</td></tr>' +
-        '<tr class="sg"><td>' + (((data.signImgs || {})[insp]) ? signCell(insp, true) : E(insp)) + '</td><td>' + signCell(sg.lead && sg.lead.name, !!sg.lead) + '</td><td>' + signCell(sg.boss && sg.boss.name, !!sg.boss) + '</td></tr></table></div>' +
+        '<tr class="sg"><td>' + inspL.map((n) => ((data.signImgs || {})[n]) ? signCell(n, true) : '<span class="insp-n">' + E(n) + '</span>').join('') + '</td><td>' + signCell(sg.lead && sg.lead.name, !!sg.lead) + '</td><td>' + signCell(sg.boss && sg.boss.name, !!sg.boss) + '</td></tr></table></div>' +
         '<h1 class="qf-title">품질 관리 일지</h1>' +
         '<table class="qf"><colgroup><col style="width:10%"><col style="width:4%"><col style="width:8.5%"><col style="width:10.5%"><col style="width:11.5%"><col style="width:12%"><col style="width:11.5%"><col style="width:9%"><col style="width:23%"></colgroup>' +
         '<thead><tr class="yr"><th colspan="7">' + Y + '년</th><th>검사자</th><th class="ppl">' + E(insp) + '</th></tr>' +

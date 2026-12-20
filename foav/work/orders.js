@@ -159,7 +159,9 @@
           '<div class="who-lamps">' + ms.map((nm) => { const m = (x.marks || {})[nm] || {};
             return '<div class="wl"><b>' + E(nm) + '</b><span class="lamp ok' + (m.s ? ' on' : '') + '"><i></i>응답</span><span class="lamp prog' + (isProg(m) ? ' on' : '') + '"><i></i>진행중</span><span class="lamp done' + (m.s === 'done' ? ' on' : '') + '"><i></i>완료</span>' +
               (m.at ? '<small>' + short(m.at) + '</small>' : '') + '</div>'; }).join('') + '</div>' + '</p>' +
-          '<button type="button" class="link-btn" data-del="' + x.id + '">지우기</button></li>';
+          // 12-20 대표님: 일반은 받은 사람이 응답하기 전까지만 지우기 (응답 뒤엔 잠김)
+          (data.delUntilReply && Object.keys(x.marks || {}).length ? '<button type="button" class="link-btn" disabled title="응답을 받아서 지울 수 없어요">지우기</button><span class="del-lock">응답 받은 요청은 못 지워요</span>'
+            : '<button type="button" class="link-btn" data-del="' + x.id + '">지우기</button>') + '</li>';
       }).join('') : '<li class="mute small" style="padding:6px 2px">이 주에 보낸 지시·요청이 없어요.</li>';
       q('op-sent').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
         if (!(await W.ask('이 요청을 지울까요? 받은 사람 화면에서도 사라져요.', { yes: '지우기', danger: true }))) return;
