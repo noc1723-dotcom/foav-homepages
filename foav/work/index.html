@@ -8,7 +8,7 @@
 <title>포아브 세척작업일지</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1218r">
+<link rel="stylesheet" href="work.css?v=1220a">
 </head>
 <body>
 <header class="bar">
@@ -90,7 +90,7 @@
 <script src="common.js?v=1218r"></script>
 <script src="compare.js?v=1218r"></script>
 <script src="hyg.js?v=1218r"></script>
-<script src="orders.js?v=1218r"></script>
+<script src="orders.js?v=1220b"></script>
 <script src="log-board.js?v=1218r"></script>
 <script>
 (() => {
@@ -316,7 +316,7 @@
     el: $('ordPanel'), toast: (t) => toast(t),
     call: async (kind, p) => { const r = await api(Object.assign({}, p, { action: 'worker.' + kind })); if (r.ok) { orders = r; r.me = me(); setTimeout(renderOrders, 0); } return r; },
     canSend: () => canDo('order'),
-    autoReq: () => !logged() || myRole() === 'staff', // 일반은 받는 사람 고르기 없이 윗사람 모두에게 (12-17)
+    autoReq: () => !logged() || myRole() === 'staff', // 일반은 받는 사람 고르기 없이 부관리자에게 (12-20, 관리자도 같이 봐요)
     onHygGo: () => { location.href = 'admin.html?cat=hygiene&from=phone'; },
     showMemos: () => true,
     memoAlert: () => logged() && canDo('admin'), // '새 요청' 표시·숫자는 반장·부관리자·관리자만
@@ -336,6 +336,12 @@
   $('phOrd').addEventListener('click', openOrders);
   $('phCats').firstElementChild.addEventListener('click', () => { if (!$('ordArea').hidden) $('ordBack').click(); });
   $('ordBack').addEventListener('click', () => { document.querySelectorAll('#phCats > *').forEach((x, i) => x.setAttribute('aria-selected', String(i === 0))); openForm(); });
+
+  // 12-17 대표님: 업무를 받는 사람은 책갈피에 안 본 건수(1, 2, 3…) — 폰을 켜 둔 채여도 2분마다, 다시 볼 때마다 새로 세요
+  // (업무 요청 화면을 보고 있을 땐 적던 내용이 지워지지 않게 건너뛰어요)
+  const refreshCount = () => { if (!document.hidden && pin() && $('ordArea').hidden && !$('formArea').hidden) loadOrders(); };
+  setInterval(refreshCount, 120000);
+  document.addEventListener('visibilitychange', refreshCount);
 
   window.addEventListener('beforeunload', (e) => { if (!$('formArea').hidden && dirty()) { e.preventDefault(); e.returnValue = ''; } });
 

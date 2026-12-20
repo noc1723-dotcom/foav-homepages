@@ -29,8 +29,8 @@
       '<section class="card op-memo" hidden><h2 class="ib-h">💬 작업일지 요청사항 <b class="op-memoCount"></b></h2><ul class="olist op-memoList"></ul></section>' +
       sendCard('ord', '📝 업무 지시하기', '(아랫사람에게)', '예: 내일 아침 바트 세척기 필터 청소해 주세요') +
       sendCard('req', '🙋 업무 요청하기', '(윗사람에게)', '예: 세제가 다 떨어졌어요. 2통 주문 부탁드려요') +
-      '<section class="card op-belowBox" hidden><h2 style="font-size:17px">👀 아랫사람이 받은 지시 <span class="mute small">(다른 분이 보낸 것 · 이 주에 걸친 기간만)</span></h2><ul class="olist op-below"></ul></section>' +
-      '<section class="card op-sentBox"><h2 style="font-size:17px">보낸 지시·요청 <span class="mute small">(이 주에 걸친 기간만)</span></h2><ul class="olist op-sent"></ul></section>';
+      '<section class="card op-belowBox" hidden><h2 style="font-size:17px">👀 아랫사람이 받은 지시·요청 <span class="mute small">(다른 분이 보낸 것 · 이 주에 걸친 것 + 안 끝난 것)</span></h2><ul class="olist op-below"></ul></section>' +
+      '<section class="card op-sentBox"><h2 style="font-size:17px">보낸 지시·요청 <span class="mute small">(이 주에 걸친 것 + 안 끝난 것)</span></h2><ul class="olist op-sent"></ul></section>';
     const box = (k) => el.querySelector('.op-send[data-k="' + k + '"]');
     const q = (c) => el.querySelector('.' + c);
     const short = (at) => (at || '').slice(5, 16).replace('-', '/');
@@ -55,6 +55,13 @@
       q('op-wRange').textContent = lab(wk) + ' ~ ' + lab(wkEnd());
       q('op-wNext').disabled = diff >= 4; q('op-wPrev').disabled = diff <= -4;
     }
+    const isProg = (m) => m.s === 'prog' || (m.s === 'done' && !!m.p); // 진행중 불: 진행중이거나, 진행중을 거쳐 완료한 것
+    // 12-20 대표님: 관리자는 받은 업무·아랫사람 업무, 부관리자는 받은 업무를 지울 수 있어요 (시험으로 보낸 것 정리)
+    const delBtn = (x, inb) => (inb ? data.canDelInbox || data.canDelAll : data.canDelAll) ? '<button type="button" class="lamp-del" data-delx="' + x.id + '">지우기</button>' : '';
+    const bindDel = (root) => root.querySelectorAll('[data-delx]').forEach((b) => b.addEventListener('click', async () => {
+      if (!(await W.ask('이 업무를 지울까요? 보낸 사람·받은 사람 화면 모두에서 사라져요.', { yes: '지우기', danger: true }))) return;
+      act('orderDelete', { id: b.dataset.delx }, '지웠어요');
+    }));
     const tag = (x) => '<span class="okind ' + (x.kind === 'req' ? 'req' : 'ord') + '">' + (x.kind === 'req' ? '요청' : '지시') + '</span>';
     const unread = () => data.inbox.filter((x) => !mark(x).s).length;
     // 12-17 대표님: 작업일지에 적힌 요청사항(예: 세제 2통)도 여기 맨 위에, 확인 전엔 '새' 표시 + 책갈피 숫자
@@ -96,21 +103,25 @@
       q('op-count').innerHTML = (list.length ? nOpen + '/' + list.length + '건' : '') + (n ? ' <span class="ob-new">응답 전 ' + n + '</span>' : '');
       // 12-17 대표님: 위생검사를 빠뜨렸으면 받은 업무 맨 위에 안내 글
       const nt = notice && wk === WK0 ? noticeHtml(notice) : '';
+      // 12-20 대표님: 응답 → 진행중 → 완료 3단계, 진행중을 안 눌러도 완료는 바로 돼요
       const lamp = (x, k, on, lab) => '<button type="button" class="lamp ' + k + (on ? ' on' : '') + '" data-id="' + x.id + '" data-k="' + k + '" aria-pressed="' + on + '"><i></i>' + lab + '</button>';
       q('op-ibList').innerHTML = nt + (list.length ? list.map((x) => { const s0 = mark(x).s || '';
-        return '<li class="oitem' + (s0 === 'done' ? ' done' : s0 === 'ok' ? ' seen' : ' unread') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
+        return '<li class="oitem' + (s0 === 'done' ? ' done' : s0 ? ' seen' : ' unread') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
         '<p class="ometa">' + E(x.from) + ' → ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x) + '</p>' +
-        '<div class="lamps">' + lamp(x, 'ok', !!s0, '응답') + lamp(x, 'done', s0 === 'done', '완료') +
-        (mark(x).at ? '<span class="lamp-at">' + short(mark(x).at) + '</span>' : '') + '</div></li>'; }).join('')
+        '<div class="lamps">' + lamp(x, 'ok', !!s0, '응답') + lamp(x, 'prog', isProg(mark(x)), '진행중') + lamp(x, 'done', s0 === 'done', '완료') +
+        (mark(x).at ? '<span class="lamp-at">' + short(mark(x).at) + '</span>' : '') + delBtn(x, true) + '</div></li>'; }).join('')
         : (nt ? '' : '<li class="mute small" style="padding:6px 2px">' + (wk === WK0 ? '새로 받은 업무가 없어요.' : '이 주에 받은 업무가 없어요.') + '</li>'));
       const hg = q('op-ibList').querySelector('.op-hygGo'); if (hg && o.onHygGo) hg.addEventListener('click', o.onHygGo);
       q('op-done').hidden = true;
+      bindDel(q('op-ibList'));
       q('op-ibList').querySelectorAll('.lamp[data-id]').forEach((b) => b.addEventListener('click', () => {
-        const x = data.inbox.find((y) => y.id === b.dataset.id), s0 = mark(x).s || '', on = b.classList.contains('on');
-        // 응답 켜기 → ok, 응답 끄기 → 없음 · 완료 켜기 → done, 완료 끄기 → ok
-        const next = b.dataset.k === 'ok' ? (on ? '' : (s0 || 'ok')) : (on ? 'ok' : 'done');
+        const x = data.inbox.find((y) => y.id === b.dataset.id), m = mark(x), s0 = m.s || '', on = b.classList.contains('on'), k = b.dataset.k;
+        // 응답: 켜기 → ok, 끄기 → 처음으로 · 진행중: 켜기 → prog, 끄기 → ok (완료였으면 진행중으로 되돌림)
+        // 완료: 켜기 → done (진행중 안 거쳐도 돼요), 끄기 → 진행중을 거쳤으면 prog, 아니면 ok
+        const next = k === 'ok' ? (on ? '' : (s0 || 'ok')) : k === 'prog' ? (on ? (s0 === 'done' ? 'prog' : 'ok') : 'prog') : (on ? (isProg(m) ? 'prog' : 'ok') : 'done');
         b.classList.toggle('on', !on); // 누르는 순간 불부터
-        act('orderMark', { id: x.id, state: next }, next === 'done' ? '완료 ✓' : next === 'ok' ? '응답 ✓' : '응답을 껐어요');
+        if (k !== 'ok' && !on) b.parentNode.querySelector('.lamp.ok').classList.add('on');
+        act('orderMark', { id: x.id, state: next }, next === 'done' ? '완료 ✓' : next === 'prog' ? '진행중 ✓' : next === 'ok' ? '응답 ✓' : '응답을 껐어요');
       }));
       // 지시하기(아랫사람) · 요청하기(윗사람) — 받는 사람은 체크로 여러 명 (12-17)
       const canOrd = (o.canSend ? o.canSend() : true) && (data.targets || []).length;
@@ -126,24 +137,27 @@
       if (auto) at.innerHTML = '📨 보내면 <b>' + E(up.filter((t) => t.to.indexOf('role:') === 0).map((t) => t.label.replace(/ 전체.*$/, '')).reverse().join('·')) + '</b>에게 바로 가요';
       q('op-sentBox').hidden = !data.sent.length && box('ord').hidden && box('req').hidden;
       const st = { ok: '응답', done: '완료' };
-      const sentW = data.sent.filter((x) => inWk(x, true)); // 보낸 쪽은 정한 기간 동안만 보이고 지나면 사라져요 (12-17)
+      // 12-20 대표님: 보낸 것도 아직 안 끝났으면(진행중 포함) 다음 주에도 계속 보이고, 다 완료된 건 그 주가 지나면 사라져요
+      const allDone = (x) => { const ms = x.members || []; return !ms.length || ms.every((nm) => ((x.marks || {})[nm] || {}).s === 'done'); };
+      const sentW = data.sent.filter((x) => inWk(x, allDone(x)));
       // 아랫사람이 받은 지시 (12-17): 보기만, 사람마다 응답·완료 불
-      const belowW = (data.below || []).filter((x) => (x.members || []).length && inWk(x, true));
+      const belowW = (data.below || []).filter((x) => (x.members || []).length && inWk(x, allDone(x)));
       q('op-belowBox').hidden = !(data.below || []).length;
       q('op-below').innerHTML = belowW.length ? belowW.map((x) => {
         const ms = x.members || [], nDone = ms.filter((nm) => ((x.marks || {})[nm] || {}).s === 'done').length;
         return '<li class="oitem' + (ms.length && nDone === ms.length ? ' done' : '') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
           '<p class="ometa">' + E(x.from) + ' → ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
           '<div class="who-lamps">' + ms.map((nm) => { const m = (x.marks || {})[nm] || {};
-            return '<div class="wl"><b>' + E(nm) + '</b><span class="lamp ok' + (m.s ? ' on' : '') + '"><i></i>응답</span><span class="lamp done' + (m.s === 'done' ? ' on' : '') + '"><i></i>완료</span>' +
+            return '<div class="wl"><b>' + E(nm) + '</b><span class="lamp ok' + (m.s ? ' on' : '') + '"><i></i>응답</span><span class="lamp prog' + (isProg(m) ? ' on' : '') + '"><i></i>진행중</span><span class="lamp done' + (m.s === 'done' ? ' on' : '') + '"><i></i>완료</span>' +
               (m.at ? '<small>' + short(m.at) + '</small>' : '') + '</div>'; }).join('') + '</div></li>';
       }).join('') : '<li class="mute small" style="padding:6px 2px">이 주에는 없어요.</li>';
+      if (data.canDelAll) { q('op-below').querySelectorAll('.oitem').forEach((li, i) => li.insertAdjacentHTML('beforeend', delBtn(belowW[i]).replace('lamp-del', 'link-btn'))); bindDel(q('op-below')); }
       q('op-sent').innerHTML = sentW.length ? sentW.map((x) => {
         const ms = x.members || [], nDone = ms.filter((nm) => ((x.marks || {})[nm] || {}).s === 'done').length;
         return '<li class="oitem' + (ms.length && nDone === ms.length ? ' done' : '') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
           '<p class="ometa">→ ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
           '<div class="who-lamps">' + ms.map((nm) => { const m = (x.marks || {})[nm] || {};
-            return '<div class="wl"><b>' + E(nm) + '</b><span class="lamp ok' + (m.s ? ' on' : '') + '"><i></i>응답</span><span class="lamp done' + (m.s === 'done' ? ' on' : '') + '"><i></i>완료</span>' +
+            return '<div class="wl"><b>' + E(nm) + '</b><span class="lamp ok' + (m.s ? ' on' : '') + '"><i></i>응답</span><span class="lamp prog' + (isProg(m) ? ' on' : '') + '"><i></i>진행중</span><span class="lamp done' + (m.s === 'done' ? ' on' : '') + '"><i></i>완료</span>' +
               (m.at ? '<small>' + short(m.at) + '</small>' : '') + '</div>'; }).join('') + '</div>' + '</p>' +
           '<button type="button" class="link-btn" data-del="' + x.id + '">지우기</button></li>';
       }).join('') : '<li class="mute small" style="padding:6px 2px">이 주에 보낸 지시·요청이 없어요.</li>';
