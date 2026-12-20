@@ -9,7 +9,7 @@
   W.ordersPanel = (o) => {
     const el = o.el, E = W.esc, toast = o.toast || (() => {});
     let data = { inbox: [], sent: [], targets: [], me: '' };
-    const QUICK = ['세제가 없어요', '화장지가 없어요', '핸드타올이 없어요', '핸드워시가 없어요', '수세미가 없어요', '고무장갑이 없어요'];
+    const QUICK = ['세제가 없어요', '화장지가 없어요', '수세미가 없어요', '고무장갑이 없어요', '라텍스장갑이 없어요']; // 12-20 대표님: 핸드타올·핸드워시 빼고 라텍스장갑 넣음
     const sendCard = (k, title, hint, ph) =>
       '<section class="card op-send" data-k="' + k + '" hidden><h2 style="font-size:17px">' + title + ' <span class="mute small op-sub">' + hint + '</span></h2>' +
         (k === 'req' ? '<p class="mute small" style="margin:8px 0 6px">무엇이 필요하세요? 눌러서 고르세요 (여러 개 가능)</p><div class="qk-chips">' + QUICK.map((t) => '<button type="button" class="qk" aria-pressed="false" data-t="' + t + '">' + t + '</button>').join('') +

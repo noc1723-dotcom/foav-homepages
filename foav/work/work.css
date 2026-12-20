@@ -972,3 +972,6 @@ span.lamp i { width: 8px; height: 8px; }
 
 /* 폰 작업일지 PDF 받기 (12-20) */
 .pdf-phone { display: block; width: 100%; margin: 0 0 10px; }
+.btn.ghost.pdf-phone { background: #d63a3a; color: #fff; border-color: #d63a3a; font-weight: 800; } /* 12-20 대표님: 잘 보이게 붉은색 */
+.btn.ghost.pdf-phone:active { background: #b82e2e; }
+.btn.ghost.pdf-phone:disabled { background: #e8a0a0; border-color: #e8a0a0; }
