@@ -8,7 +8,7 @@
 <title>포아브 세척작업일지</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="work.css?v=1220g">
+<link rel="stylesheet" href="work.css?v=1220h">
 </head>
 <body>
 <header class="bar">
@@ -64,8 +64,8 @@
     </section>
 
     <!-- 한 달 표 + 줄 아래 입력 칸 (log-board.js · 관리자 화면과 같은 코드) -->
+    <button class="btn ghost pdf-phone" type="button" id="pdfMonth" hidden>⬇ 작업일지 PDF 받기 (보고 있는 달)</button>
     <section class="card mcard" id="logBoard"></section>
-    <button class="btn ghost pdf-phone" type="button" id="pdfMonth">⬇ 이 달 작업일지 PDF 받기</button>
 
   </div>
 
@@ -92,7 +92,7 @@
 <script src="compare.js?v=1218r"></script>
 <script src="hyg.js?v=1218r"></script>
 <script src="orders.js?v=1220f"></script>
-<script src="log-board.js?v=1218r"></script>
+<script src="log-board.js?v=1220i"></script>
 <script>
 (() => {
   const W = window.Work;
@@ -228,6 +228,7 @@
     $('ordSub').textContent = { S: '부관리자·반장·일반에게', lead: '반장·일반에게' }[myRole()] || '일반에게';
     if ($('cmpBtn').hidden && $('ordBtn').hidden && $('adminLink').hidden) $('leadCard').hidden = true;
     loadOrders();
+    $('pdfMonth').hidden = !hygBoss(); // 12-20 대표님: 작업일지 PDF는 반장급 이상만 (일반 폰엔 안 보여요)
     if (canDo('hyg') && hygBoss()) hyg.card(); else { $('hygCard').hidden = true; ordP.notice(null); }
     board.setWriters(logged() ? [] : writers);
     board.start(board.date());

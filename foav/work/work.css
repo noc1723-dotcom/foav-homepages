@@ -971,4 +971,4 @@ span.lamp i { width: 8px; height: 8px; }
 .pname .pw-set input { width: 90px; }
 
 /* 폰 작업일지 PDF 받기 (12-20) */
-.pdf-phone { display: block; width: 100%; margin-top: 10px; }
+.pdf-phone { display: block; width: 100%; margin: 0 0 10px; }

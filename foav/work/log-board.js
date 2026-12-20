@@ -3,7 +3,7 @@
  *
  * 폰 화면을 기준으로 만들었어요. 여기만 고치면 두 화면에 같이 반영돼요.
  *  - 날짜 줄을 누르면 바로 아래에 입력 칸이 열려요.
- *  - 누른 칸에 따라: 다가감 칸 → 식판~바트+휴무, 가스·세제 칸 → 가스·세제·요청사항+휴무, 날짜·작업자 칸 → 모든 칸
+ *  - 누른 칸에 따라: 다가감 칸 → 식판~바트+휴무, 가스·세제 칸 → 가스·세제+휴무 (요청사항 칸은 12-20에 뺌), 날짜·작업자 칸 → 모든 칸
  *  - 표 아래 '🎉 행사 식판' 목록에서 행사 식판을 따로 적어요 (일지 칸·합계엔 안 들어가요)
  *
  * W.logBoard({
@@ -53,7 +53,7 @@
       '<div class="sep"></div>' +
       '<label class="off"><input type="checkbox" data-k="off"> 이날은 작업 없음 (휴무)</label>' +
     '</div>' +
-    '<button class="more lb-more" type="button">가스·세제 재고·요청사항·휴무도 보기 ▾</button>' +
+    '<button class="more lb-more" type="button">가스·세제 재고·휴무도 보기 ▾</button>' +
     '<div class="field writer-box lb-writerBox" hidden><label>작성자</label><select class="lb-writer"></select></div>' +
     '<button class="btn lb-save" type="button" style="margin-top:14px">저장하기</button>' +
     '<div class="lb-hist" hidden><h3 class="lb-hist-h">고친 기록</h3><ul class="hist lb-histList"></ul></div>';
@@ -87,7 +87,7 @@
       f('lb-leadNote').hidden = canDo('stock');
       // 12-17 대표님: 권한 없는 칸(가스·세제 재고, 요청사항)은 아예 안 보이게
       f('lb-secLs').hidden = !canDo('stock');
-      f('lb-memoF').hidden = !canDo('memo');
+      f('lb-memoF').hidden = true; // 12-20 대표님: 요청사항은 '업무 요청'으로 — 적는 칸은 안 보여요 (예전에 적힌 건 그대로 남아요)
       inputs.forEach((x) => {
         const k = x.dataset.k;
         if (x.type === 'checkbox') { x.closest('label').classList.toggle('no-perm', !canDo(KEY_PERM[k])); return; }
@@ -185,7 +185,7 @@
     function setMode(m) {
       FORM.dataset.mode = m;
       // 권한 없는 칸은 말에서도 빼요 (12-17 대표님: 일반은 식판·국그릇·바트·휴무만)
-      const more = (m === 'ls' ? ['식판·국그릇·바트', canDo('memo') && '요청사항', canDo('off') && '휴무'] : [canDo('stock') && '가스·세제 재고', canDo('memo') && '요청사항', canDo('off') && '휴무']).filter(Boolean);
+      const more = (m === 'ls' ? ['식판·국그릇·바트', canDo('off') && '휴무'] : [canDo('stock') && '가스·세제 재고', canDo('off') && '휴무']).filter(Boolean);
       f('lb-more').textContent = more.join('·') + '도 보기 ▾';
       f('lb-more').hidden = !more.length;
       const first = inp(m === 'ls' ? 'gas' : 'sikpan');
@@ -233,7 +233,7 @@
         });
         // 이번 달 요청사항 모아보기
         const memos = Object.keys(mine).sort().filter((k) => String(mine[k].memo || '').trim());
-        q('lb-memoBox').hidden = !memos.length;
+        q('lb-memoBox').hidden = true; // 12-20 대표님: 표 위 '요청사항 ○건' 묶음도 뺌 (요청은 '업무 요청'에서)
         // 12-17 대표님: 반장·부관리자·관리자에겐 새 요청사항이 눈에 띄게 (확인 누르기 전까지 펼쳐진 채 '새 요청')
         const SEEN = 'work.memoSeen', seen = (() => { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } })();
         const sig = (k) => k + '|' + String(mine[k].memo).trim();
@@ -275,7 +275,7 @@
             miss ? '<td colspan="3" class="blank dg">' + (can ? '빈칸 · 눌러서 적기' : '빈칸') + '</td><td class="ls"></td><td class="ls"></td><td class="who"></td>' :
             '<td class="dg">' + W.esc(e && !W.blank(e.sikpan) ? Number(e.sikpan).toLocaleString('ko-KR') : '') + '</td><td class="dg">' + W.esc(W.guk(e)) + '</td><td class="dg">' + v('bat') + '</td>' +
             '<td class="ls gas">' + v('gas') + (e ? W.gasNote(uses[d], gasPrice) : '') + '</td><td class="ls">' + v('sejae') + '</td>' + wh;
-          html += '<tr class="' + cls + '" data-d="' + d + '"><td class="dt">' + pad(i) + '일' + (e && String(e.memo || '').trim() ? '<i class="mm" title="요청사항 있음"></i>' : '') + '</td><td class="dt wd">' + W.weekday(d) + '</td>' + vals + '</tr>';
+          html += '<tr class="' + cls + '" data-d="' + d + '"><td class="dt">' + pad(i) + '일' + '' + '</td><td class="dt wd">' + W.weekday(d) + '</td>' + vals + '</tr>';
         }
         tb.innerHTML = html || '<tr><td colspan="8" class="mute">아직 날짜가 없어요.</td></tr>';
         tb.dataset.m = month;
