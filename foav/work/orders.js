@@ -35,10 +35,10 @@
     const q = (c) => el.querySelector('.' + c);
     const short = (at) => (at || '').slice(5, 16).replace('-', '/');
     const sd = (d) => (+d.slice(5, 7)) + '/' + (+d.slice(8, 10));
-    const dueTxt = (x) => { // 기간 12/17~12/19 · 기한 12/19 · 12/17부터 (12-17)
+    const dueTxt = (x, done) => { // 기간 12/17~12/19 · 기한 12/19 · 12/17부터 (12-17) · 다 끝난 일은 기한이 지나도 빨간색 안 함 (12-20)
       if (!x.due && !x.start) return '';
       const t = x.start && x.due ? '기간 ' + sd(x.start) + '~' + sd(x.due) : x.due ? '기한 ' + sd(x.due) : sd(x.start) + '부터';
-      return '<span class="due' + (x.due && x.due < W.today() ? ' late' : '') + '">' + t + '</span>';
+      return '<span class="due' + (x.due && x.due < W.today() && !done ? ' late' : '') + '">' + t + '</span>';
     };
     const mark = (x) => (x.marks || {})[data.me] || {};
     // 12-17 대표님: 달 대신 '이번 한 주' 단위로 보기 (오늘 날짜 + ‹ › 로 주 넘기기)
@@ -107,7 +107,7 @@
       const lamp = (x, k, on, lab) => '<button type="button" class="lamp ' + k + (on ? ' on' : '') + '" data-id="' + x.id + '" data-k="' + k + '" aria-pressed="' + on + '"><i></i>' + lab + '</button>';
       q('op-ibList').innerHTML = nt + (list.length ? list.map((x) => { const s0 = mark(x).s || '';
         return '<li class="oitem' + (s0 === 'done' ? ' done' : s0 ? ' seen' : ' unread') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
-        '<p class="ometa">' + E(x.from) + ' → ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x) + '</p>' +
+        '<p class="ometa">' + E(x.from) + ' → ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x, s0 === 'done') + '</p>' +
         '<div class="lamps">' + lamp(x, 'ok', !!s0, '응답') + lamp(x, 'prog', isProg(mark(x)), '진행중') + lamp(x, 'done', s0 === 'done', '완료') +
         (mark(x).at ? '<span class="lamp-at">' + short(mark(x).at) + '</span>' : '') + delBtn(x, true) + '</div></li>'; }).join('')
         : (nt ? '' : '<li class="mute small" style="padding:6px 2px">' + (wk === WK0 ? '새로 받은 업무가 없어요.' : '이 주에 받은 업무가 없어요.') + '</li>'));
@@ -146,7 +146,7 @@
       q('op-below').innerHTML = belowW.length ? belowW.map((x) => {
         const ms = x.members || [], nDone = ms.filter((nm) => ((x.marks || {})[nm] || {}).s === 'done').length;
         return '<li class="oitem' + (ms.length && nDone === ms.length ? ' done' : '') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
-          '<p class="ometa">' + E(x.from) + ' → ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
+          '<p class="ometa">' + E(x.from) + ' → ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x, ms.length > 0 && nDone === ms.length) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
           '<div class="who-lamps">' + ms.map((nm) => { const m = (x.marks || {})[nm] || {};
             return '<div class="wl"><b>' + E(nm) + '</b><span class="lamp ok' + (m.s ? ' on' : '') + '"><i></i>응답</span><span class="lamp prog' + (isProg(m) ? ' on' : '') + '"><i></i>진행중</span><span class="lamp done' + (m.s === 'done' ? ' on' : '') + '"><i></i>완료</span>' +
               (m.at ? '<small>' + short(m.at) + '</small>' : '') + '</div>'; }).join('') + '</div></li>';
@@ -155,7 +155,7 @@
       q('op-sent').innerHTML = sentW.length ? sentW.map((x) => {
         const ms = x.members || [], nDone = ms.filter((nm) => ((x.marks || {})[nm] || {}).s === 'done').length;
         return '<li class="oitem' + (ms.length && nDone === ms.length ? ' done' : '') + '"><p class="otext">' + tag(x) + E(x.text) + '</p>' +
-          '<p class="ometa">→ ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
+          '<p class="ometa">→ ' + E(x.toLabel) + ' · ' + short(x.at) + ' ' + dueTxt(x, ms.length > 0 && nDone === ms.length) + ' · <b>' + nDone + '/' + ms.length + ' 완료</b></p>' +
           '<div class="who-lamps">' + ms.map((nm) => { const m = (x.marks || {})[nm] || {};
             return '<div class="wl"><b>' + E(nm) + '</b><span class="lamp ok' + (m.s ? ' on' : '') + '"><i></i>응답</span><span class="lamp prog' + (isProg(m) ? ' on' : '') + '"><i></i>진행중</span><span class="lamp done' + (m.s === 'done' ? ' on' : '') + '"><i></i>완료</span>' +
               (m.at ? '<small>' + short(m.at) + '</small>' : '') + '</div>'; }).join('') + '</div>' + '</p>' +
