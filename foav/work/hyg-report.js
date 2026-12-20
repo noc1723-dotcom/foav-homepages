@@ -62,19 +62,19 @@
       data.to = e.target.value.trim();
       const t = el.querySelector('.cv-to'); if (t) t.textContent = (data.to || '고객사') + ' 귀중'; // 글자 칠 때마다 표 전체를 다시 그리지 않게
     });
-    // 검사자: 두 칸 중 이번 달 검사한 사람이 자기 칸 '확인' → 그 사람이 일지의 검사자 (12-20)
+    // 검사자: 두 칸 중 그 달 검사한 사람이 자기 칸 '확인' → 그 달 일지의 검사자 (12-20, 달마다 따로·처음엔 아무도 안 골라짐)
     el.querySelectorAll('[data-insp-pick]').forEach((b) => b.addEventListener('click', async () => {
       const nm = String(((data && data.signers) || {})[b.dataset.inspPick] || '').trim();
       if (!nm) { alert('검사자 이름이 비어 있어요.'); return; }
-      if (((data && data.signers) || {}).insp === nm) return; // 이미 이 사람
+      const off = ((data && data.signers) || {}).insp === nm; // 켜진 '확인 ✓'을 다시 누르면 취소 (12-20)
       b.disabled = true;
-      const r = await o.call({ action: 'admin.hygSigners', insp: nm });
+      const r = await o.call({ action: 'admin.hygSigners', month: Y + '-' + pad(M), insp: off ? '' : nm });
       b.disabled = false;
       if (!r.ok) { alert(r.error); return; }
       data.signers = r.signers; data.signImgs = r.signImgs; render();
     }));
     el.querySelectorAll('[data-signer]').forEach((inp) => inp.addEventListener('change', async () => {
-      const k = inp.dataset.signer, cur = (data && data.signers) || {}, body = { action: 'admin.hygSigners', [k]: inp.value.trim() };
+      const k = inp.dataset.signer, cur = (data && data.signers) || {}, body = { action: 'admin.hygSigners', month: Y + '-' + pad(M), [k]: inp.value.trim() };
       if (k.indexOf('insp') === 0 && cur.insp && cur.insp === cur[k]) body.insp = inp.value.trim(); // 확인된 검사자 이름을 고치면 일지 이름도 같이
       const r = await o.call(body);
       if (!r.ok) { alert(r.error); return; }
@@ -301,8 +301,8 @@
     window.addEventListener('resize', () => { if (data && !el.closest('[hidden]')) fit(); });
 
     /* 결재란 한 칸: 서명 그림이 있으면 그림, 없으면 이름 도장 */
-    // 검사자 이름 — '확인'으로 정한 한 사람, 없으면 이달 기록에 적힌 사람
-    function inspNames(f) { const s = data.signers || {}; return s.insp ? [s.insp] : f.people.slice(); }
+    // 검사자 이름 — 그 달에 '확인'한 한 사람, 아무도 안 눌렀으면 빈칸 (12-20 대표님)
+    function inspNames() { const s = data.signers || {}; return s.insp ? [s.insp] : []; }
     function signCell(name, signed) {
       if (!signed || !name) return '';
       const img = (data.signImgs || {})[name];

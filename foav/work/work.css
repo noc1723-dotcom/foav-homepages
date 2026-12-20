@@ -969,3 +969,6 @@ span.lamp i { width: 8px; height: 8px; }
 .pname .rn { padding: 2px 6px; margin-left: 2px; font-size: 12px; background: transparent; border-color: transparent; opacity: .55; }
 .pname .rn:hover { opacity: 1; border-color: var(--line); }
 .pname .pw-set input { width: 90px; }
+
+/* 폰 작업일지 PDF 받기 (12-20) */
+.pdf-phone { display: block; width: 100%; margin-top: 10px; }
